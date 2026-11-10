@@ -1,4 +1,5 @@
 declare module '@scout9/app' {
+	import type { z } from 'zod';
 	import type { Conversation as ConversationAdmin, Message as MessageAdmin, EntityToken as EntityTokenAdmin } from '@scout9/admin';
 	/**
 	 * @param event - every workflow receives an event object
@@ -40,9 +41,9 @@ declare module '@scout9/app' {
 		 * @throws {Error} If the body is not a valid object.
 		 */
 		constructor(body: T, init?: ResponseInit);
-		
+
 		private body;
-		
+
 		private init;
 		/**
 		 * Get the response object.
@@ -217,7 +218,7 @@ declare module '@scout9/app' {
 		/**
 		 * This macro ends the conversation and forwards it the owner of the persona to manually handle the flow. If your app returns undefined or no event, then a default forward is generated.
 		 * @param message - the message to forward to owner of persona
-		 * 
+		 *
 		 */
 		forward(message?: string, options?: OptionsForward): EventMacros;
 
@@ -338,6 +339,22 @@ declare module '@scout9/app' {
 
 
 	export type Conversation = ConversationAdmin;
+	export type ConversationCreateRequest = import('@scout9/admin').ConversationCreateRequest;
+	export type ConversationUpdateRequest = import('@scout9/admin').ConversationUpdateRequest;
+
+	/** Runtime checklist read state; not a REST create/update contract. */
+	export type ConversationWorkflowStepRequirement = z.infer<typeof ConversationWorkflowStepRequirementSchema>;
+	export type ConversationWorkflowStep = z.infer<typeof ConversationWorkflowStepSchema>;
+	export type ConversationWorkflow = z.infer<typeof ConversationWorkflowSchema>;
+
+	/** Public scalar-channel transport plus server-owned Workflow event state. */
+	export type RuntimeConversation = Conversation & z.infer<typeof RuntimeConversationPrivateSchema> & {
+		$workflow?: string;
+		workflow?: ConversationWorkflow;
+	};
+
+	/** Patch to the runner's already-selected Conversation. */
+	export type RuntimeConversationPatch = Partial<RuntimeConversation>;
 
 	export type CustomerValue = boolean | number | string;
 
@@ -570,6 +587,10 @@ declare module '@scout9/app' {
 	 */
 	export type Message = MessageAdmin;
 
+	/** Private internal platform state. Retaining receipts never establishes trust. */
+	export type RuntimeMessage = Message & z.infer<typeof RuntimeMessagePrivateSchema>;
+	export type RuntimeMessagePatch = Partial<RuntimeMessage> & Pick<RuntimeMessage, 'id'>;
+
 	export type PersonaConfiguration = AgentConfiguration;
 
 	export type Persona = Agent;
@@ -639,10 +660,10 @@ declare module '@scout9/app' {
 	};
 
 	export type WorkflowEvent = {
-		messages: Message[];
-		conversation: Conversation;
+		messages: RuntimeMessage[];
+		conversation: RuntimeConversation;
 		context?: any;
-		message: Message;
+		message: RuntimeMessage;
 		agent: Omit<AgentConfiguration, 'transcripts' | 'audios' | 'includedLocations' | 'excludedLocations' | 'model' | 'context' | 'pmt'>;
 		customer: Customer;
 		intent: IntentWorkflowEvent;
@@ -792,14 +813,1483 @@ declare module '@scout9/app' {
 	export type getApiFunction = apiFunction;
 
 	export type queryApiFunction = apiFunction;
+	const ConversationWorkflowStepRequirementSchema: z.ZodObject<{
+		name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		condition: z.ZodString;
+	}, "strip", z.ZodTypeAny, {
+		condition: string;
+		name?: string | null | undefined;
+	}, {
+		condition: string;
+		name?: string | null | undefined;
+	}>;
+	/** Runtime read state only; configured references do not prove Action success. */
+	const ConversationWorkflowStepSchema: z.ZodObject<{
+		order: z.ZodNumber;
+		content: z.ZodString;
+		complete: z.ZodBoolean;
+		applicable: z.ZodOptional<z.ZodBoolean>;
+		requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+			name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			condition: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			condition: string;
+			name?: string | null | undefined;
+		}, {
+			condition: string;
+			name?: string | null | undefined;
+		}>, "many">>>;
+		tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		$workflow: z.ZodOptional<z.ZodString>;
+		$result: z.ZodOptional<z.ZodString>;
+		$source: z.ZodOptional<z.ZodString>;
+		$action: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		content: string;
+		order: number;
+		complete: boolean;
+		applicable?: boolean | undefined;
+		requires?: {
+			condition: string;
+			name?: string | null | undefined;
+		}[] | null | undefined;
+		tasks?: string[] | null | undefined;
+		$workflow?: string | undefined;
+		$result?: string | undefined;
+		$source?: string | undefined;
+		$action?: string | undefined;
+	}, {
+		content: string;
+		order: number;
+		complete: boolean;
+		applicable?: boolean | undefined;
+		requires?: {
+			condition: string;
+			name?: string | null | undefined;
+		}[] | null | undefined;
+		tasks?: string[] | null | undefined;
+		$workflow?: string | undefined;
+		$result?: string | undefined;
+		$source?: string | undefined;
+		$action?: string | undefined;
+	}>;
+	const ConversationWorkflowSchema: z.ZodObject<{
+		value: z.ZodNumber;
+		complete: z.ZodBoolean;
+		items: z.ZodRecord<z.ZodString, z.ZodObject<{
+			order: z.ZodNumber;
+			content: z.ZodString;
+			complete: z.ZodBoolean;
+			applicable: z.ZodOptional<z.ZodBoolean>;
+			requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+				name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+				condition: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				condition: string;
+				name?: string | null | undefined;
+			}, {
+				condition: string;
+				name?: string | null | undefined;
+			}>, "many">>>;
+			tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+			$workflow: z.ZodOptional<z.ZodString>;
+			$result: z.ZodOptional<z.ZodString>;
+			$source: z.ZodOptional<z.ZodString>;
+			$action: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>>;
+	}, "strip", z.ZodTypeAny, {
+		value: number;
+		complete: boolean;
+		items: Record<string, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>;
+	}, {
+		value: number;
+		complete: boolean;
+		items: Record<string, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>;
+	}>;
+	const RuntimeConversationPrivateSchema: z.ZodObject<{
+		$business: z.ZodOptional<z.ZodString>;
+		__test: z.ZodOptional<z.ZodBoolean>;
+		__testMetadata: z.ZodOptional<z.ZodObject<{
+			userPhone: z.ZodString;
+			userName: z.ZodString;
+			userEmail: z.ZodOptional<z.ZodString>;
+			twilioPhone: z.ZodOptional<z.ZodString>;
+			scout9Email: z.ZodOptional<z.ZodString>;
+			generationLimit: z.ZodOptional<z.ZodNumber>;
+		}, "strip", z.ZodTypeAny, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}>>;
+		forwardedResponse: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+			$message: z.ZodString;
+			proof: z.ZodOptional<z.ZodObject<{
+				schemaVersion: z.ZodLiteral<1>;
+				actor: z.ZodObject<{
+					kind: z.ZodLiteral<"auth_user">;
+					$authUser: z.ZodString;
+					source: z.ZodLiteral<"authenticated_web_callable">;
+				}, "strip", z.ZodTypeAny, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}>;
+				status: z.ZodLiteral<"recorded">;
+				handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>]>>;
+		overrideOnCreated: z.ZodOptional<z.ZodBoolean>;
+		customerEmail: z.ZodOptional<z.ZodString>;
+		customerName: z.ZodOptional<z.ZodString>;
+		customerPhone: z.ZodOptional<z.ZodString>;
+		customerPhoto: z.ZodOptional<z.ZodString>;
+		userEmail: z.ZodOptional<z.ZodString>;
+		userName: z.ZodOptional<z.ZodString>;
+		userPhone: z.ZodOptional<z.ZodString>;
+		userPhoto: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}, {
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}>;
+	const RuntimeMessagePrivateSchema: z.ZodObject<{
+		$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		workflowResults: z.ZodOptional<z.ZodObject<{
+			$user: z.ZodString;
+			observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"context">;
+			}, "strip", z.ZodTypeAny, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>, z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"action">;
+				action: z.ZodObject<{
+					$action: z.ZodString;
+					toolCallId: z.ZodString;
+					observedAt: z.ZodString;
+					$inputMessage: z.ZodString;
+					ingress: z.ZodEnum<["auto", "manual"]>;
+				}, "strip", z.ZodTypeAny, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>]>, "many">;
+		}, "strip", z.ZodTypeAny, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}>>;
+		channelProps: z.ZodOptional<z.ZodObject<{
+			platformMessageId: z.ZodOptional<z.ZodString>;
+			globalMessageId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+			from: z.ZodOptional<z.ZodString>;
+			to: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>>;
+		contentEdited: z.ZodOptional<z.ZodString>;
+		contentEditedContext: z.ZodOptional<z.ZodString>;
+		contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedTask: z.ZodOptional<z.ZodString>;
+		contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>;
+		contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>>;
+		generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+		ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+		receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				value: z.ZodLiteral<"sms_phone">;
+			}, "strip", z.ZodTypeAny, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				value: "web";
+			}, {
+				value: "web";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"gmail">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "gmail";
+				status: "received" | "sent";
+			}, {
+				value: "gmail";
+				status: "received" | "sent";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"sendgrid">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>, z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			environment: z.ZodUnion<[z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				type: z.ZodLiteral<"phone">;
+			}, "strip", z.ZodTypeAny, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				type: "web";
+			}, {
+				type: "web";
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"email">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				type: "email";
+				status: "received" | "sent";
+			}, {
+				type: "email";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>]>>;
+		replyTo: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+	}, {
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+	}>;
 }
 
 declare module '@scout9/app/testing-tools' {
-	export function createMockAgent(firstName?: string, lastName?: string): any;
-	export function createMockCustomer(firstName?: string, lastName?: string): any;
-	export function createMockMessage(content: any, role?: string, time?: string): any;
-	export function createMockConversation(channel?: any, $agent?: string | undefined, $customer?: string | undefined, $id?: string | undefined): any;
-	export function createMockWorkflowEvent(message: string, intent?: string | any['intent'] | null): any;
+	export function createMockAgent(firstName?: string, lastName?: string): import('@scout9/app').Agent;
+	export function createMockCustomer(firstName?: string, lastName?: string): import('@scout9/app').Customer;
+	export function createMockMessage(content: any, role?: string, time?: string): import('@scout9/app').Message;
+	export function createMockConversation(channel?: import("@scout9/admin").ConversationChannel | undefined, $agent?: string | undefined, $customer?: string | undefined, $id?: string | undefined): import('@scout9/app').Conversation;
+	export function createMockWorkflowEvent(message: string, intent?: string | import('@scout9/app').WorkflowEvent['intent'] | null): import('@scout9/app').WorkflowEvent;
 	/**
 	 * Testing tool kit, used to handle Scout9 operations such as parsing, workflow, and generating responses
 	 */
@@ -811,7 +2301,7 @@ declare module '@scout9/app/testing-tools' {
 		 * @param props.context - prior conversation context
 		 * @param props.persona id to use
 		 * @param props.conversation - existing conversation
-		 * 
+		 *
 		 */
 		constructor({ persona, customer, context, conversation, cwd, src, mode, api, app, project, log }?: {
 			cwd?: string;
@@ -820,22 +2310,22 @@ declare module '@scout9/app/testing-tools' {
 			persona: any;
 			customer: any;
 			context: any;
-			conversation?: any;
+			conversation?: import("@scout9/admin").Conversation | undefined;
 			api: any;
 			app: any;
 			project: any;
 			log?: boolean | undefined;
 		});
-		
-		customer: any;
-		
-		persona: any;
-		
-		conversation: any;
-		
-		messages: any[];
-		
-		context: any;
+
+		customer: import('@scout9/app').Customer;
+
+		persona: import('@scout9/app').Persona;
+
+		conversation: import('@scout9/app').RuntimeConversation;
+
+		messages: import('@scout9/app').RuntimeMessage[];
+
+		context: import('@scout9/app').ConversationContext;
 		/**
 		 * Loads the test environment
 		 * @param override - defaults to false, if true, it will override the current loaded state such as the scout9 api, workflow function, and project config
@@ -850,7 +2340,7 @@ declare module '@scout9/app/testing-tools' {
 		 * @param message - message to send
 		 * @param progress - progress callback, if true, will log progress, can override with your own callback. If not provided, no logs will be added.
 		 * */
-		send(message: string, progress?: any | boolean): Promise<any>;
+		send(message: string, progress?: boolean | StatusCallback | undefined): Promise<import('@scout9/app/spirits').ConversationEvent>;
 		/**
 		 * Parse user message
 		 * @param message - message string to parse
@@ -862,7 +2352,7 @@ declare module '@scout9/app/testing-tools' {
 		 * @param message - the message to run through the workflow
 		 * @param event - additional event data
 		 * */
-		workflow(message: string, event?: Omit<Partial<any>, 'message'> | undefined): Promise<any>;
+		workflow(message: string, event?: Omit<Partial<import('@scout9/app').WorkflowEvent>, 'message'> | undefined): Promise<import('@scout9/app').WorkflowResponse>;
 		/**
 		 * Generate a response to the user from the given or registered persona's voice in relation to the current conversation's context.
 		 * @param {Object} input - Generation input, defaults to test registered data such as existing messages, context, and persona information.
@@ -870,11 +2360,12 @@ declare module '@scout9/app/testing-tools' {
 		generate({ personaId, conversation, messages, context }?: {
 			personaId?: string | undefined;
 			conversation?: Partial<import("@scout9/admin").ConversationCreateRequest> | undefined;
-			messages?: any[] | undefined;
+			messages?: import("@scout9/app").RuntimeMessage[] | undefined;
 			context?: any;
 		} | undefined): Promise<import('@scout9/admin').GenerateResponse>;
 		#private;
 	}
+	type StatusCallback = (message: string, level?: 'info' | 'warn' | 'error' | 'success' | undefined, type?: string | undefined, payload?: any | undefined) => void;
 }
 
 declare module '@scout9/app/spirits' {
@@ -922,66 +2413,60 @@ declare module '@scout9/app/spirits' {
 		/**
 		 * - used to define generation and extract persona metadata
 		 */
-		config: any;
-		conversation: any;
-		messages: Array<import('@scout9/admin').Message>;
+		config: import('@scout9/app').Scout9ProjectBuildConfig;
+		conversation: import('@scout9/app').RuntimeConversation;
+		messages: Array<import('@scout9/app').RuntimeMessage>;
 		/**
 		 * - the message sent by the customer (should exist in messages)
 		 */
-		message: import('@scout9/admin').Message;
-		customer: any;
-		/**
-		 * - progress checklist for manual/auto ingress workflows
-		 */
-		progress: any;
+		message: import('@scout9/app').RuntimeMessage;
+		customer: import('@scout9/app').Customer;
 		/**
 		 * - event context
 		 */
 		context: any;
 	};
 	export type ParseOutput = {
-		messages: Array<import('@scout9/admin').Message>;
-		conversation: any;
-		message: import('@scout9/admin').Message;
+		messages: Array<import('@scout9/app').RuntimeMessage>;
+		conversation: import('@scout9/app').RuntimeConversation;
+		message: import('@scout9/app').RuntimeMessage;
 		context: any;
 	};
 	export type WorkflowOutput = {
-		slots: Array<any>;
-		messages: Array<import('@scout9/admin').Message>;
-		conversation: any;
+		slots: Array<import('@scout9/app').WorkflowResponseSlot>;
+		messages: Array<import('@scout9/app').RuntimeMessage>;
+		conversation: import('@scout9/app').RuntimeConversation;
 		context: any;
 	};
 	export type GenerateOutput = {
 		generate: import('@scout9/admin').GenerateResponse | undefined;
-		messages: Array<import('@scout9/admin').Message>;
-		conversation: any;
+		messages: Array<import('@scout9/app').RuntimeMessage>;
+		conversation: import('@scout9/app').RuntimeConversation;
 		context: any;
 	};
 	export type ParseFun = (message: string, language: string | undefined) => Promise<import('@scout9/admin').ParseResponse>;
-	export type ContextualizerFun = (args: any) => Promise<import('@scout9/admin').ContextualizerResponse>;
-	export type WorkflowFun = (event: any) => Promise<any>;
+	export type ContextualizerFun = (args: import('@scout9/admin').ContextualizerRequest) => Promise<import('@scout9/admin').ContextualizerResponse>;
+	export type WorkflowFun = (event: import('@scout9/app').WorkflowEvent) => Promise<import('@scout9/app').WorkflowResponse>;
 	export type GenerateFun = (data: import('@scout9/admin').GenerateRequestOneOf1) => Promise<import('@scout9/admin').GenerateResponse>;
 	export type TransformerFun = (data: import('@scout9/admin').PmtTransformRequest) => Promise<import('@scout9/admin').PmtTransformResponse>;
-	export type IdGeneratorFun = (prefix: import('@scout9/admin').Message['role']) => string;
+	export type IdGeneratorFun = (prefix: import('@scout9/app').RuntimeMessage['role']) => string;
 	export type StatusCallback = (message: string, level?: 'info' | 'warn' | 'error' | 'success' | undefined, type?: string | undefined, payload?: any | undefined) => void;
 	export type CustomerSpiritStateCallbacks = {
 		onSetContext?: ((context: any) => void) | undefined;
 		onUpdateContext?: ((contextPatch: any) => void) | undefined;
-		onSetConversation?: ((conversation: any) => void) | undefined;
+		onSetConversation?: ((conversation: import('@scout9/app').RuntimeConversation) => void) | undefined;
 		/**
 		 * // MUST match ConversationRunnerState.chunkMessage input shape
 		 */
-		onUpdateConversation?: ((conversationPatch: any) => void) | undefined;
+		onUpdateConversation?: ((conversationPatch: import('@scout9/app').RuntimeConversationPatch) => void) | undefined;
 		onChunkMessage?: ((args: {
 			text: string;
 			conversationId: string;
 			source?: string;
 			mode?: 'generation' | 'transformation';
 		}) => void) | undefined;
-		onAddMessage?: ((message: import('@scout9/admin').Message) => void) | undefined;
-		onUpdateMessage?: ((messagePatch: Partial<import('@scout9/admin').Message> & {
-			id: string;
-		}) => void) | undefined;
+		onAddMessage?: ((message: import('@scout9/app').RuntimeMessage) => void) | undefined;
+		onUpdateMessage?: ((messagePatch: import('@scout9/app').RuntimeMessagePatch) => void) | undefined;
 		onDeleteMessage?: ((messageId: string) => void) | undefined;
 	};
 	export type CustomerSpiritCallbacks = {
@@ -991,6 +2476,9 @@ declare module '@scout9/app/spirits' {
 		generator: GenerateFun;
 		transformer: TransformerFun;
 		idGenerator: IdGeneratorFun;
+		/**
+		 * - optional logging callback, not stored checklist state
+		 */
 		progress?: StatusCallback | undefined;
 		onSetContext?: CustomerSpiritStateCallbacks['onSetContext'];
 		onUpdateContext?: CustomerSpiritStateCallbacks['onUpdateContext'];
@@ -1002,15 +2490,15 @@ declare module '@scout9/app/spirits' {
 		onDeleteMessage?: CustomerSpiritStateCallbacks['onDeleteMessage'];
 	};
 	export type ConversationEvent = {
-		conversation: (Change<any> & {
+		conversation: (Change<import('@scout9/app').RuntimeConversation> & {
 			forwardNote?: string;
-			forward?: any['forward'];
+			forward?: import('@scout9/app').WorkflowResponseSlot['forward'];
 		});
-		messages: Change<Array<import('@scout9/admin').Message>>;
+		messages: Change<Array<import('@scout9/app').RuntimeMessage>>;
 		context: Change<any>;
-		message: Change<import('@scout9/admin').Message>;
-		followup: Array<any>;
-		entityContextUpsert: Array<any>;
+		message: Change<import('@scout9/app').RuntimeMessage>;
+		followup: Array<import('@scout9/app').Followup>;
+		entityContextUpsert: Array<import('@scout9/app').EntityContextUpsert>;
 		usage?: import("@scout9/admin").TokenUsage | undefined;
 	};
 }
@@ -1103,20 +2591,17 @@ declare module '@scout9/app/schemas' {
 		subject: z.ZodOptional<z.ZodString>;
 		platformEmailThreadId: z.ZodOptional<z.ZodString>;
 		smsMessageSid: z.ZodOptional<z.ZodString>;
-		channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-	}, "strip", z.ZodAny, z.objectOutputType<{
-		subject: z.ZodOptional<z.ZodString>;
-		platformEmailThreadId: z.ZodOptional<z.ZodString>;
-		smsMessageSid: z.ZodOptional<z.ZodString>;
-		channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-	}, z.ZodAny, "strip">, z.objectInputType<{
-		subject: z.ZodOptional<z.ZodString>;
-		platformEmailThreadId: z.ZodOptional<z.ZodString>;
-		smsMessageSid: z.ZodOptional<z.ZodString>;
-		channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-	}, z.ZodAny, "strip">>;
+	}, "strip", z.ZodTypeAny, {
+		subject?: string | undefined;
+		platformEmailThreadId?: string | undefined;
+		smsMessageSid?: string | undefined;
+	}, {
+		subject?: string | undefined;
+		platformEmailThreadId?: string | undefined;
+		smsMessageSid?: string | undefined;
+	}>;
 	export const ConversationSchema: z.ZodObject<{
-		$id: z.ZodOptional<z.ZodString>;
+		$id: z.ZodString;
 		$agent: z.ZodString;
 		$customer: z.ZodString;
 		initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
@@ -1125,18 +2610,15 @@ declare module '@scout9/app/schemas' {
 			subject: z.ZodOptional<z.ZodString>;
 			platformEmailThreadId: z.ZodOptional<z.ZodString>;
 			smsMessageSid: z.ZodOptional<z.ZodString>;
-			channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-		}, "strip", z.ZodAny, z.objectOutputType<{
-			subject: z.ZodOptional<z.ZodString>;
-			platformEmailThreadId: z.ZodOptional<z.ZodString>;
-			smsMessageSid: z.ZodOptional<z.ZodString>;
-			channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-		}, z.ZodAny, "strip">, z.objectInputType<{
-			subject: z.ZodOptional<z.ZodString>;
-			platformEmailThreadId: z.ZodOptional<z.ZodString>;
-			smsMessageSid: z.ZodOptional<z.ZodString>;
-			channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-		}, z.ZodAny, "strip">>>;
+		}, "strip", z.ZodTypeAny, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}>>;
 		locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
 		lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
 		lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
@@ -1193,16 +2675,15 @@ declare module '@scout9/app/schemas' {
 		ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
 	}, "strip", z.ZodTypeAny, {
 		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$id: string;
 		$agent: string;
 		$customer: string;
-		$id?: string | undefined;
 		initialContexts?: string[] | undefined;
-		channelProps?: z.objectOutputType<{
-			subject: z.ZodOptional<z.ZodString>;
-			platformEmailThreadId: z.ZodOptional<z.ZodString>;
-			smsMessageSid: z.ZodOptional<z.ZodString>;
-			channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-		}, z.ZodAny, "strip"> | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
 		locked?: boolean | null | undefined;
 		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 		lockedReason?: string | null | undefined;
@@ -1231,16 +2712,15 @@ declare module '@scout9/app/schemas' {
 		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
 	}, {
 		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$id: string;
 		$agent: string;
 		$customer: string;
-		$id?: string | undefined;
 		initialContexts?: string[] | undefined;
-		channelProps?: z.objectInputType<{
-			subject: z.ZodOptional<z.ZodString>;
-			platformEmailThreadId: z.ZodOptional<z.ZodString>;
-			smsMessageSid: z.ZodOptional<z.ZodString>;
-			channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-		}, z.ZodAny, "strip"> | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
 		locked?: boolean | null | undefined;
 		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 		lockedReason?: string | null | undefined;
@@ -1268,6 +2748,1764 @@ declare module '@scout9/app/schemas' {
 		} | undefined;
 		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
 	}>;
+	/** Creation can ask the server to assign identity; this is not a full record. */
+	export const ConversationCreateRequestSchema: z.ZodObject<{
+		channel: z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>;
+		metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+		read: z.ZodOptional<z.ZodString>;
+		forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
+		channelProps: z.ZodOptional<z.ZodObject<{
+			subject: z.ZodOptional<z.ZodString>;
+			platformEmailThreadId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}>>;
+		intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+		$agent: z.ZodString;
+		$customer: z.ZodString;
+		initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
+		lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
+		lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		lockAttempts: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+		forwardedTo: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		forwardNote: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		initiated: z.ZodOptional<z.ZodString>;
+		anticipate: z.ZodOptional<z.ZodObject<{
+			type: z.ZodEnum<["did", "literal", "context"]>;
+			slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
+			did: z.ZodOptional<z.ZodString>;
+			map: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				slot: z.ZodString;
+				keywords: z.ZodArray<z.ZodString, "many">;
+			}, "strip", z.ZodTypeAny, {
+				slot: string;
+				keywords: string[];
+			}, {
+				slot: string;
+				keywords: string[];
+			}>, "many">>;
+		}, "strip", z.ZodTypeAny, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}>>;
+		command: z.ZodOptional<z.ZodObject<{
+			path: z.ZodString;
+			entity: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			path: string;
+			entity: string;
+		}, {
+			path: string;
+			entity: string;
+		}>>;
+		$id: z.ZodOptional<z.ZodString>;
+		idPrefix: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$agent: string;
+		$customer: string;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$id?: string | undefined;
+		idPrefix?: string | undefined;
+	}, {
+		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$agent: string;
+		$customer: string;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$id?: string | undefined;
+		idPrefix?: string | undefined;
+	}>;
+	/** A public REST update selects its target and may supply only changed fields. */
+	export const ConversationUpdateRequestSchema: z.ZodObject<{
+		channel: z.ZodOptional<z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>>;
+		metadata: z.ZodOptional<z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>>;
+		read: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		forwarded: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		ingress: z.ZodOptional<z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>>;
+		channelProps: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			subject: z.ZodOptional<z.ZodString>;
+			platformEmailThreadId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}>>>;
+		intent: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		intentScore: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodNumber>>>;
+		$agent: z.ZodOptional<z.ZodString>;
+		$customer: z.ZodOptional<z.ZodString>;
+		initialContexts: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		locked: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodBoolean>>>;
+		lockCode: z.ZodOptional<z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>>;
+		lockedReason: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		lockAttempts: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodNumber>>>;
+		forwardedTo: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		forwardNote: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		initiated: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		anticipate: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			type: z.ZodEnum<["did", "literal", "context"]>;
+			slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
+			did: z.ZodOptional<z.ZodString>;
+			map: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				slot: z.ZodString;
+				keywords: z.ZodArray<z.ZodString, "many">;
+			}, "strip", z.ZodTypeAny, {
+				slot: string;
+				keywords: string[];
+			}, {
+				slot: string;
+				keywords: string[];
+			}>, "many">>;
+		}, "strip", z.ZodTypeAny, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}>>>;
+		command: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			path: z.ZodString;
+			entity: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			path: string;
+			entity: string;
+		}, {
+			path: string;
+			entity: string;
+		}>>>;
+		$id: z.ZodString;
+	}, "strip", z.ZodTypeAny, {
+		$id: string;
+		channel?: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp" | undefined;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		$agent?: string | undefined;
+		$customer?: string | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+	}, {
+		$id: string;
+		channel?: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp" | undefined;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		$agent?: string | undefined;
+		$customer?: string | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+	}>;
+	export const ConversationWorkflowStepRequirementSchema: z.ZodObject<{
+		name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		condition: z.ZodString;
+	}, "strip", z.ZodTypeAny, {
+		condition: string;
+		name?: string | null | undefined;
+	}, {
+		condition: string;
+		name?: string | null | undefined;
+	}>;
+	/** Runtime read state only; configured references do not prove Action success. */
+	export const ConversationWorkflowStepSchema: z.ZodObject<{
+		order: z.ZodNumber;
+		content: z.ZodString;
+		complete: z.ZodBoolean;
+		applicable: z.ZodOptional<z.ZodBoolean>;
+		requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+			name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			condition: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			condition: string;
+			name?: string | null | undefined;
+		}, {
+			condition: string;
+			name?: string | null | undefined;
+		}>, "many">>>;
+		tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		$workflow: z.ZodOptional<z.ZodString>;
+		$result: z.ZodOptional<z.ZodString>;
+		$source: z.ZodOptional<z.ZodString>;
+		$action: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		content: string;
+		order: number;
+		complete: boolean;
+		applicable?: boolean | undefined;
+		requires?: {
+			condition: string;
+			name?: string | null | undefined;
+		}[] | null | undefined;
+		tasks?: string[] | null | undefined;
+		$workflow?: string | undefined;
+		$result?: string | undefined;
+		$source?: string | undefined;
+		$action?: string | undefined;
+	}, {
+		content: string;
+		order: number;
+		complete: boolean;
+		applicable?: boolean | undefined;
+		requires?: {
+			condition: string;
+			name?: string | null | undefined;
+		}[] | null | undefined;
+		tasks?: string[] | null | undefined;
+		$workflow?: string | undefined;
+		$result?: string | undefined;
+		$source?: string | undefined;
+		$action?: string | undefined;
+	}>;
+	export const ConversationWorkflowSchema: z.ZodObject<{
+		value: z.ZodNumber;
+		complete: z.ZodBoolean;
+		items: z.ZodRecord<z.ZodString, z.ZodObject<{
+			order: z.ZodNumber;
+			content: z.ZodString;
+			complete: z.ZodBoolean;
+			applicable: z.ZodOptional<z.ZodBoolean>;
+			requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+				name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+				condition: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				condition: string;
+				name?: string | null | undefined;
+			}, {
+				condition: string;
+				name?: string | null | undefined;
+			}>, "many">>>;
+			tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+			$workflow: z.ZodOptional<z.ZodString>;
+			$result: z.ZodOptional<z.ZodString>;
+			$source: z.ZodOptional<z.ZodString>;
+			$action: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>>;
+	}, "strip", z.ZodTypeAny, {
+		value: number;
+		complete: boolean;
+		items: Record<string, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>;
+	}, {
+		value: number;
+		complete: boolean;
+		items: Record<string, {
+			content: string;
+			order: number;
+			complete: boolean;
+			applicable?: boolean | undefined;
+			requires?: {
+				condition: string;
+				name?: string | null | undefined;
+			}[] | null | undefined;
+			tasks?: string[] | null | undefined;
+			$workflow?: string | undefined;
+			$result?: string | undefined;
+			$source?: string | undefined;
+			$action?: string | undefined;
+		}>;
+	}>;
+	/** Workflow event state; does not expand REST create/update inputs or private storage. */
+	export const RuntimeConversationSchema: z.ZodObject<{
+		channel: z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>;
+		metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+		read: z.ZodOptional<z.ZodString>;
+		forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
+		channelProps: z.ZodOptional<z.ZodObject<{
+			subject: z.ZodOptional<z.ZodString>;
+			platformEmailThreadId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}>>;
+		intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+		$id: z.ZodString;
+		$agent: z.ZodString;
+		$customer: z.ZodString;
+		initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
+		lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
+		lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		lockAttempts: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+		forwardedTo: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		forwardNote: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+		initiated: z.ZodOptional<z.ZodString>;
+		anticipate: z.ZodOptional<z.ZodObject<{
+			type: z.ZodEnum<["did", "literal", "context"]>;
+			slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
+			did: z.ZodOptional<z.ZodString>;
+			map: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				slot: z.ZodString;
+				keywords: z.ZodArray<z.ZodString, "many">;
+			}, "strip", z.ZodTypeAny, {
+				slot: string;
+				keywords: string[];
+			}, {
+				slot: string;
+				keywords: string[];
+			}>, "many">>;
+		}, "strip", z.ZodTypeAny, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}>>;
+		command: z.ZodOptional<z.ZodObject<{
+			path: z.ZodString;
+			entity: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			path: string;
+			entity: string;
+		}, {
+			path: string;
+			entity: string;
+		}>>;
+		$workflow: z.ZodOptional<z.ZodString>;
+		workflow: z.ZodOptional<z.ZodObject<{
+			value: z.ZodNumber;
+			complete: z.ZodBoolean;
+			items: z.ZodRecord<z.ZodString, z.ZodObject<{
+				order: z.ZodNumber;
+				content: z.ZodString;
+				complete: z.ZodBoolean;
+				applicable: z.ZodOptional<z.ZodBoolean>;
+				requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+					name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+					condition: z.ZodString;
+				}, "strip", z.ZodTypeAny, {
+					condition: string;
+					name?: string | null | undefined;
+				}, {
+					condition: string;
+					name?: string | null | undefined;
+				}>, "many">>>;
+				tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+				$workflow: z.ZodOptional<z.ZodString>;
+				$result: z.ZodOptional<z.ZodString>;
+				$source: z.ZodOptional<z.ZodString>;
+				$action: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		}, {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		}>>;
+		$business: z.ZodOptional<z.ZodString>;
+		__test: z.ZodOptional<z.ZodBoolean>;
+		__testMetadata: z.ZodOptional<z.ZodObject<{
+			userPhone: z.ZodString;
+			userName: z.ZodString;
+			userEmail: z.ZodOptional<z.ZodString>;
+			twilioPhone: z.ZodOptional<z.ZodString>;
+			scout9Email: z.ZodOptional<z.ZodString>;
+			generationLimit: z.ZodOptional<z.ZodNumber>;
+		}, "strip", z.ZodTypeAny, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}>>;
+		forwardedResponse: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+			$message: z.ZodString;
+			proof: z.ZodOptional<z.ZodObject<{
+				schemaVersion: z.ZodLiteral<1>;
+				actor: z.ZodObject<{
+					kind: z.ZodLiteral<"auth_user">;
+					$authUser: z.ZodString;
+					source: z.ZodLiteral<"authenticated_web_callable">;
+				}, "strip", z.ZodTypeAny, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}>;
+				status: z.ZodLiteral<"recorded">;
+				handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>]>>;
+		overrideOnCreated: z.ZodOptional<z.ZodBoolean>;
+		customerEmail: z.ZodOptional<z.ZodString>;
+		customerName: z.ZodOptional<z.ZodString>;
+		customerPhone: z.ZodOptional<z.ZodString>;
+		customerPhoto: z.ZodOptional<z.ZodString>;
+		userEmail: z.ZodOptional<z.ZodString>;
+		userName: z.ZodOptional<z.ZodString>;
+		userPhone: z.ZodOptional<z.ZodString>;
+		userPhoto: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$id: string;
+		$agent: string;
+		$customer: string;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$workflow?: string | undefined;
+		workflow?: {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		} | undefined;
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}, {
+		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$id: string;
+		$agent: string;
+		$customer: string;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$workflow?: string | undefined;
+		workflow?: {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		} | undefined;
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}>;
+	/** Bound-state callback patch; the receiving runner already selects the record. */
+	export const RuntimeConversationPatchSchema: z.ZodObject<{
+		channel: z.ZodOptional<z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>>;
+		metadata: z.ZodOptional<z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>>;
+		read: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		forwarded: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		ingress: z.ZodOptional<z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>>;
+		channelProps: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			subject: z.ZodOptional<z.ZodString>;
+			platformEmailThreadId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}, {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		}>>>;
+		intent: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		intentScore: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodNumber>>>;
+		$id: z.ZodOptional<z.ZodString>;
+		$agent: z.ZodOptional<z.ZodString>;
+		$customer: z.ZodOptional<z.ZodString>;
+		initialContexts: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		locked: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodBoolean>>>;
+		lockCode: z.ZodOptional<z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>>;
+		lockedReason: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		lockAttempts: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodNumber>>>;
+		forwardedTo: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		forwardNote: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+		initiated: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		anticipate: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			type: z.ZodEnum<["did", "literal", "context"]>;
+			slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
+			did: z.ZodOptional<z.ZodString>;
+			map: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				slot: z.ZodString;
+				keywords: z.ZodArray<z.ZodString, "many">;
+			}, "strip", z.ZodTypeAny, {
+				slot: string;
+				keywords: string[];
+			}, {
+				slot: string;
+				keywords: string[];
+			}>, "many">>;
+		}, "strip", z.ZodTypeAny, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}, {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		}>>>;
+		command: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			path: z.ZodString;
+			entity: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			path: string;
+			entity: string;
+		}, {
+			path: string;
+			entity: string;
+		}>>>;
+		$workflow: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		workflow: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			value: z.ZodNumber;
+			complete: z.ZodBoolean;
+			items: z.ZodRecord<z.ZodString, z.ZodObject<{
+				order: z.ZodNumber;
+				content: z.ZodString;
+				complete: z.ZodBoolean;
+				applicable: z.ZodOptional<z.ZodBoolean>;
+				requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+					name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+					condition: z.ZodString;
+				}, "strip", z.ZodTypeAny, {
+					condition: string;
+					name?: string | null | undefined;
+				}, {
+					condition: string;
+					name?: string | null | undefined;
+				}>, "many">>>;
+				tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+				$workflow: z.ZodOptional<z.ZodString>;
+				$result: z.ZodOptional<z.ZodString>;
+				$source: z.ZodOptional<z.ZodString>;
+				$action: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		}, {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		}>>>;
+		$business: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		__test: z.ZodOptional<z.ZodOptional<z.ZodBoolean>>;
+		__testMetadata: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			userPhone: z.ZodString;
+			userName: z.ZodString;
+			userEmail: z.ZodOptional<z.ZodString>;
+			twilioPhone: z.ZodOptional<z.ZodString>;
+			scout9Email: z.ZodOptional<z.ZodString>;
+			generationLimit: z.ZodOptional<z.ZodNumber>;
+		}, "strip", z.ZodTypeAny, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}>>>;
+		forwardedResponse: z.ZodOptional<z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+			$message: z.ZodString;
+			proof: z.ZodOptional<z.ZodObject<{
+				schemaVersion: z.ZodLiteral<1>;
+				actor: z.ZodObject<{
+					kind: z.ZodLiteral<"auth_user">;
+					$authUser: z.ZodString;
+					source: z.ZodLiteral<"authenticated_web_callable">;
+				}, "strip", z.ZodTypeAny, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}>;
+				status: z.ZodLiteral<"recorded">;
+				handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>]>>>;
+		overrideOnCreated: z.ZodOptional<z.ZodOptional<z.ZodBoolean>>;
+		customerEmail: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		customerName: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		customerPhone: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		customerPhoto: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		userEmail: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		userName: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		userPhone: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		userPhoto: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+	}, "strip", z.ZodTypeAny, {
+		channel?: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp" | undefined;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		$id?: string | undefined;
+		$agent?: string | undefined;
+		$customer?: string | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$workflow?: string | undefined;
+		workflow?: {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		} | undefined;
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}, {
+		channel?: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp" | undefined;
+		metadata?: Record<string, any> | undefined;
+		read?: string | undefined;
+		forwarded?: string | null | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		$id?: string | undefined;
+		$agent?: string | undefined;
+		$customer?: string | undefined;
+		initialContexts?: string[] | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		$workflow?: string | undefined;
+		workflow?: {
+			value: number;
+			complete: boolean;
+			items: Record<string, {
+				content: string;
+				order: number;
+				complete: boolean;
+				applicable?: boolean | undefined;
+				requires?: {
+					condition: string;
+					name?: string | null | undefined;
+				}[] | null | undefined;
+				tasks?: string[] | null | undefined;
+				$workflow?: string | undefined;
+				$result?: string | undefined;
+				$source?: string | undefined;
+				$action?: string | undefined;
+			}>;
+		} | undefined;
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}>;
+	export function toPublicConversation(conversation: unknown): {
+		channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+		$id: string;
+		$agent: string;
+		$customer: string;
+		initialContexts?: string[] | undefined;
+		channelProps?: {
+			subject?: string | undefined;
+			platformEmailThreadId?: string | undefined;
+			smsMessageSid?: string | undefined;
+		} | undefined;
+		locked?: boolean | null | undefined;
+		lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+		lockedReason?: string | null | undefined;
+		lockAttempts?: number | null | undefined;
+		forwardedTo?: string | null | undefined;
+		forwarded?: string | null | undefined;
+		forwardNote?: string | null | undefined;
+		initiated?: string | undefined;
+		intent?: string | null | undefined;
+		intentScore?: number | null | undefined;
+		read?: string | undefined;
+		metadata?: Record<string, any> | undefined;
+		anticipate?: {
+			type: "literal" | "context" | "did";
+			slots: Record<string, any[]>;
+			did?: string | undefined;
+			map?: {
+				slot: string;
+				keywords: string[];
+			}[] | undefined;
+		} | undefined;
+		command?: {
+			path: string;
+			entity: string;
+		} | undefined;
+		ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+	};
 	/**
 	 * Represents the configuration provided in src/index.{js | ts} in a project
 	 */
@@ -3477,6 +6715,4442 @@ declare module '@scout9/app/schemas' {
 			id: string;
 		}[] | undefined;
 		tool_call_id?: string | undefined;
+	}>;
+	/** Private platform state. Mapping preserves data, never confers server authority. */
+	export const RuntimeMessageSchema: z.ZodObject<{
+		time: z.ZodString;
+		id: z.ZodString;
+		name: z.ZodOptional<z.ZodString>;
+		content: z.ZodString;
+		role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
+		context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+		entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
+			text: z.ZodOptional<z.ZodString>;
+			start: z.ZodNumber;
+			end: z.ZodNumber;
+			option: z.ZodOptional<z.ZodString>;
+			subType: z.ZodOptional<z.ZodString>;
+			type: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}, {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}>, "many">>;
+		scheduled: z.ZodOptional<z.ZodString>;
+		delayInSeconds: z.ZodOptional<z.ZodNumber>;
+		contentGenerated: z.ZodOptional<z.ZodString>;
+		contentTransformed: z.ZodOptional<z.ZodString>;
+		ignoreTransform: z.ZodOptional<z.ZodBoolean>;
+		intent: z.ZodOptional<z.ZodString>;
+		intentScore: z.ZodOptional<z.ZodNumber>;
+		mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
+			id: z.ZodString;
+			type: z.ZodString;
+			function: z.ZodObject<{
+				arguments: z.ZodString;
+				name: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				name: string;
+				arguments: string;
+			}, {
+				name: string;
+				arguments: string;
+			}>;
+		}, "strip", z.ZodTypeAny, {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}, {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}>, "many">>;
+		tool_call_id: z.ZodOptional<z.ZodString>;
+		$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		workflowResults: z.ZodOptional<z.ZodObject<{
+			$user: z.ZodString;
+			observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"context">;
+			}, "strip", z.ZodTypeAny, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>, z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"action">;
+				action: z.ZodObject<{
+					$action: z.ZodString;
+					toolCallId: z.ZodString;
+					observedAt: z.ZodString;
+					$inputMessage: z.ZodString;
+					ingress: z.ZodEnum<["auto", "manual"]>;
+				}, "strip", z.ZodTypeAny, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>]>, "many">;
+		}, "strip", z.ZodTypeAny, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}>>;
+		channelProps: z.ZodOptional<z.ZodObject<{
+			platformMessageId: z.ZodOptional<z.ZodString>;
+			globalMessageId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+			from: z.ZodOptional<z.ZodString>;
+			to: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>>;
+		contentEdited: z.ZodOptional<z.ZodString>;
+		contentEditedContext: z.ZodOptional<z.ZodString>;
+		contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedTask: z.ZodOptional<z.ZodString>;
+		contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>;
+		contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>>;
+		generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+		ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+		receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				value: z.ZodLiteral<"sms_phone">;
+			}, "strip", z.ZodTypeAny, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				value: "web";
+			}, {
+				value: "web";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"gmail">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "gmail";
+				status: "received" | "sent";
+			}, {
+				value: "gmail";
+				status: "received" | "sent";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"sendgrid">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>, z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			environment: z.ZodUnion<[z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				type: z.ZodLiteral<"phone">;
+			}, "strip", z.ZodTypeAny, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				type: "web";
+			}, {
+				type: "web";
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"email">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				type: "email";
+				status: "received" | "sent";
+			}, {
+				type: "email";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>]>>;
+		replyTo: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		time: string;
+		id: string;
+		content: string;
+		role: "agent" | "customer" | "system" | "tool";
+		name?: string | undefined;
+		context?: Record<string, any> | undefined;
+		entities?: {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}[] | undefined;
+		scheduled?: string | undefined;
+		delayInSeconds?: number | undefined;
+		contentGenerated?: string | undefined;
+		contentTransformed?: string | undefined;
+		ignoreTransform?: boolean | undefined;
+		intent?: string | undefined;
+		intentScore?: number | undefined;
+		mediaUrls?: string[] | undefined;
+		tool_calls?: {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}[] | undefined;
+		tool_call_id?: string | undefined;
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+	}, {
+		time: string;
+		id: string;
+		content: string;
+		role: "agent" | "customer" | "system" | "tool";
+		name?: string | undefined;
+		context?: Record<string, any> | undefined;
+		entities?: {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}[] | undefined;
+		scheduled?: string | undefined;
+		delayInSeconds?: number | undefined;
+		contentGenerated?: string | undefined;
+		contentTransformed?: string | undefined;
+		ignoreTransform?: boolean | undefined;
+		intent?: string | undefined;
+		intentScore?: number | undefined;
+		mediaUrls?: string[] | undefined;
+		tool_calls?: {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}[] | undefined;
+		tool_call_id?: string | undefined;
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+	}>;
+	/** Message callback patches always select their target; other fields are partial. */
+	export const RuntimeMessagePatchSchema: z.ZodObject<{
+		time: z.ZodOptional<z.ZodString>;
+		name: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		content: z.ZodOptional<z.ZodString>;
+		role: z.ZodOptional<z.ZodEnum<["agent", "customer", "system", "tool"]>>;
+		context: z.ZodOptional<z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>>;
+		entities: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodObject<{
+			text: z.ZodOptional<z.ZodString>;
+			start: z.ZodNumber;
+			end: z.ZodNumber;
+			option: z.ZodOptional<z.ZodString>;
+			subType: z.ZodOptional<z.ZodString>;
+			type: z.ZodString;
+		}, "strip", z.ZodTypeAny, {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}, {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}>, "many">>>;
+		scheduled: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		$workflowActions: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		workflowResults: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			$user: z.ZodString;
+			observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"context">;
+			}, "strip", z.ZodTypeAny, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>, z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"action">;
+				action: z.ZodObject<{
+					$action: z.ZodString;
+					toolCallId: z.ZodString;
+					observedAt: z.ZodString;
+					$inputMessage: z.ZodString;
+					ingress: z.ZodEnum<["auto", "manual"]>;
+				}, "strip", z.ZodTypeAny, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>]>, "many">;
+		}, "strip", z.ZodTypeAny, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}>>>;
+		channelProps: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+			platformMessageId: z.ZodOptional<z.ZodString>;
+			globalMessageId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+			from: z.ZodOptional<z.ZodString>;
+			to: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>>>;
+		contentEdited: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		contentEditedContext: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		contentEditedPriorTasks: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		contentEditedTask: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		contentEditedTaskLastUpdate: z.ZodOptional<z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>>;
+		contextLoaded: z.ZodOptional<z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>>>;
+		generated: z.ZodOptional<z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>>;
+		ignoreProcess: z.ZodOptional<z.ZodOptional<z.ZodNullable<z.ZodBoolean>>>;
+		receipt: z.ZodOptional<z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				value: z.ZodLiteral<"sms_phone">;
+			}, "strip", z.ZodTypeAny, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				value: "web";
+			}, {
+				value: "web";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"gmail">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "gmail";
+				status: "received" | "sent";
+			}, {
+				value: "gmail";
+				status: "received" | "sent";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"sendgrid">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>, z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			environment: z.ZodUnion<[z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				type: z.ZodLiteral<"phone">;
+			}, "strip", z.ZodTypeAny, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				type: "web";
+			}, {
+				type: "web";
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"email">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				type: "email";
+				status: "received" | "sent";
+			}, {
+				type: "email";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>]>>>;
+		replyTo: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		delayInSeconds: z.ZodOptional<z.ZodOptional<z.ZodNumber>>;
+		contentGenerated: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		contentTransformed: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		ignoreTransform: z.ZodOptional<z.ZodOptional<z.ZodBoolean>>;
+		intent: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		intentScore: z.ZodOptional<z.ZodOptional<z.ZodNumber>>;
+		mediaUrls: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+		tool_calls: z.ZodOptional<z.ZodOptional<z.ZodArray<z.ZodObject<{
+			id: z.ZodString;
+			type: z.ZodString;
+			function: z.ZodObject<{
+				arguments: z.ZodString;
+				name: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				name: string;
+				arguments: string;
+			}, {
+				name: string;
+				arguments: string;
+			}>;
+		}, "strip", z.ZodTypeAny, {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}, {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}>, "many">>>;
+		tool_call_id: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+		id: z.ZodString;
+	}, "strip", z.ZodTypeAny, {
+		id: string;
+		time?: string | undefined;
+		name?: string | undefined;
+		content?: string | undefined;
+		role?: "agent" | "customer" | "system" | "tool" | undefined;
+		context?: Record<string, any> | undefined;
+		entities?: {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}[] | undefined;
+		scheduled?: string | undefined;
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+		delayInSeconds?: number | undefined;
+		contentGenerated?: string | undefined;
+		contentTransformed?: string | undefined;
+		ignoreTransform?: boolean | undefined;
+		intent?: string | undefined;
+		intentScore?: number | undefined;
+		mediaUrls?: string[] | undefined;
+		tool_calls?: {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}[] | undefined;
+		tool_call_id?: string | undefined;
+	}, {
+		id: string;
+		time?: string | undefined;
+		name?: string | undefined;
+		content?: string | undefined;
+		role?: "agent" | "customer" | "system" | "tool" | undefined;
+		context?: Record<string, any> | undefined;
+		entities?: {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}[] | undefined;
+		scheduled?: string | undefined;
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+		delayInSeconds?: number | undefined;
+		contentGenerated?: string | undefined;
+		contentTransformed?: string | undefined;
+		ignoreTransform?: boolean | undefined;
+		intent?: string | undefined;
+		intentScore?: number | undefined;
+		mediaUrls?: string[] | undefined;
+		tool_calls?: {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}[] | undefined;
+		tool_call_id?: string | undefined;
+	}>;
+	export function toPublicMessage(message: unknown): {
+		time: string;
+		id: string;
+		content: string;
+		role: "agent" | "customer" | "system" | "tool";
+		name?: string | undefined;
+		context?: Record<string, any> | undefined;
+		delayInSeconds?: number | undefined;
+		entities?: {
+			type: string;
+			end: number;
+			start: number;
+			text?: string | undefined;
+			option?: string | undefined;
+			subType?: string | undefined;
+		}[] | undefined;
+		contentGenerated?: string | undefined;
+		contentTransformed?: string | undefined;
+		ignoreTransform?: boolean | undefined;
+		intent?: string | undefined;
+		intentScore?: number | undefined;
+		mediaUrls?: string[] | undefined;
+		scheduled?: string | undefined;
+		tool_calls?: {
+			function: {
+				name: string;
+				arguments: string;
+			};
+			type: string;
+			id: string;
+		}[] | undefined;
+		tool_call_id?: string | undefined;
+	};
+	export const RuntimeTimestampSchema: z.ZodUnion<[z.ZodString, z.ZodObject<{
+		_seconds: z.ZodNumber;
+		_nanoseconds: z.ZodNumber;
+	}, "strip", z.ZodTypeAny, {
+		_seconds: number;
+		_nanoseconds: number;
+	}, {
+		_seconds: number;
+		_nanoseconds: number;
+	}>, z.ZodObject<{
+		seconds: z.ZodNumber;
+		nanoseconds: z.ZodNumber;
+	}, "strip", z.ZodTypeAny, {
+		seconds: number;
+		nanoseconds: number;
+	}, {
+		seconds: number;
+		nanoseconds: number;
+	}>]>;
+	export const RuntimeContactProofSchema: z.ZodObject<{
+		schemaVersion: z.ZodLiteral<1>;
+		actor: z.ZodObject<{
+			kind: z.ZodLiteral<"auth_user">;
+			$authUser: z.ZodString;
+			source: z.ZodLiteral<"authenticated_web_callable">;
+		}, "strip", z.ZodTypeAny, {
+			source: "authenticated_web_callable";
+			kind: "auth_user";
+			$authUser: string;
+		}, {
+			source: "authenticated_web_callable";
+			kind: "auth_user";
+			$authUser: string;
+		}>;
+		status: z.ZodLiteral<"recorded">;
+		handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>;
+	}, "strip", z.ZodTypeAny, {
+		status: "recorded";
+		schemaVersion: 1;
+		actor: {
+			source: "authenticated_web_callable";
+			kind: "auth_user";
+			$authUser: string;
+		};
+		handoffAt: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+	}, {
+		status: "recorded";
+		schemaVersion: 1;
+		actor: {
+			source: "authenticated_web_callable";
+			kind: "auth_user";
+			$authUser: string;
+		};
+		handoffAt: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+	}>;
+	export const RuntimeForwardedResponseSchema: z.ZodUnion<[z.ZodObject<{
+		observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>;
+		source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+		$message: z.ZodString;
+		proof: z.ZodOptional<z.ZodObject<{
+			schemaVersion: z.ZodLiteral<1>;
+			actor: z.ZodObject<{
+				kind: z.ZodLiteral<"auth_user">;
+				$authUser: z.ZodString;
+				source: z.ZodLiteral<"authenticated_web_callable">;
+			}, "strip", z.ZodTypeAny, {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			}, {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			}>;
+			status: z.ZodLiteral<"recorded">;
+			handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			status: "recorded";
+			schemaVersion: 1;
+			actor: {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			};
+			handoffAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+		}, {
+			status: "recorded";
+			schemaVersion: 1;
+			actor: {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			};
+			handoffAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+		}>>;
+	}, "strip", z.ZodTypeAny, {
+		source: "forwarded_sms" | "web_chat";
+		observedAt: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		$message: string;
+		proof?: {
+			status: "recorded";
+			schemaVersion: 1;
+			actor: {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			};
+			handoffAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+		} | undefined;
+	}, {
+		source: "forwarded_sms" | "web_chat";
+		observedAt: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		$message: string;
+		proof?: {
+			status: "recorded";
+			schemaVersion: 1;
+			actor: {
+				source: "authenticated_web_callable";
+				kind: "auth_user";
+				$authUser: string;
+			};
+			handoffAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+		} | undefined;
+	}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+		_seconds: z.ZodNumber;
+		_nanoseconds: z.ZodNumber;
+	}, "strip", z.ZodTypeAny, {
+		_seconds: number;
+		_nanoseconds: number;
+	}, {
+		_seconds: number;
+		_nanoseconds: number;
+	}>, z.ZodObject<{
+		seconds: z.ZodNumber;
+		nanoseconds: z.ZodNumber;
+	}, "strip", z.ZodTypeAny, {
+		seconds: number;
+		nanoseconds: number;
+	}, {
+		seconds: number;
+		nanoseconds: number;
+	}>]>]>;
+	export const RuntimeConversationPrivateSchema: z.ZodObject<{
+		$business: z.ZodOptional<z.ZodString>;
+		__test: z.ZodOptional<z.ZodBoolean>;
+		__testMetadata: z.ZodOptional<z.ZodObject<{
+			userPhone: z.ZodString;
+			userName: z.ZodString;
+			userEmail: z.ZodOptional<z.ZodString>;
+			twilioPhone: z.ZodOptional<z.ZodString>;
+			scout9Email: z.ZodOptional<z.ZodString>;
+			generationLimit: z.ZodOptional<z.ZodNumber>;
+		}, "strip", z.ZodTypeAny, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}, {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		}>>;
+		forwardedResponse: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+			$message: z.ZodString;
+			proof: z.ZodOptional<z.ZodObject<{
+				schemaVersion: z.ZodLiteral<1>;
+				actor: z.ZodObject<{
+					kind: z.ZodLiteral<"auth_user">;
+					$authUser: z.ZodString;
+					source: z.ZodLiteral<"authenticated_web_callable">;
+				}, "strip", z.ZodTypeAny, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}, {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				}>;
+				status: z.ZodLiteral<"recorded">;
+				handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}, {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			}>>;
+		}, "strip", z.ZodTypeAny, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}, {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>]>>;
+		overrideOnCreated: z.ZodOptional<z.ZodBoolean>;
+		customerEmail: z.ZodOptional<z.ZodString>;
+		customerName: z.ZodOptional<z.ZodString>;
+		customerPhone: z.ZodOptional<z.ZodString>;
+		customerPhoto: z.ZodOptional<z.ZodString>;
+		userEmail: z.ZodOptional<z.ZodString>;
+		userName: z.ZodOptional<z.ZodString>;
+		userPhone: z.ZodOptional<z.ZodString>;
+		userPhoto: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}, {
+		$business?: string | undefined;
+		__test?: boolean | undefined;
+		__testMetadata?: {
+			userPhone: string;
+			userName: string;
+			userEmail?: string | undefined;
+			twilioPhone?: string | undefined;
+			scout9Email?: string | undefined;
+			generationLimit?: number | undefined;
+		} | undefined;
+		forwardedResponse?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | {
+			source: "forwarded_sms" | "web_chat";
+			observedAt: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			$message: string;
+			proof?: {
+				status: "recorded";
+				schemaVersion: 1;
+				actor: {
+					source: "authenticated_web_callable";
+					kind: "auth_user";
+					$authUser: string;
+				};
+				handoffAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+			} | undefined;
+		} | undefined;
+		overrideOnCreated?: boolean | undefined;
+		customerEmail?: string | undefined;
+		customerName?: string | undefined;
+		customerPhone?: string | undefined;
+		customerPhoto?: string | undefined;
+		userEmail?: string | undefined;
+		userName?: string | undefined;
+		userPhone?: string | undefined;
+		userPhoto?: string | undefined;
+	}>;
+	export const RuntimeWorkflowResultMeasurementSchema: z.ZodObject<{
+		$result: z.ZodString;
+		$source: z.ZodString;
+		$entity: z.ZodString;
+		$field: z.ZodString;
+		label: z.ZodString;
+		desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+		value: z.ZodNumber;
+		unit: z.ZodString;
+		currency: z.ZodNullable<z.ZodString>;
+		aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+	}, "strip", z.ZodTypeAny, {
+		value: number;
+		label: string;
+		currency: string | null;
+		unit: string;
+		$result: string;
+		$source: string;
+		$entity: string;
+		$field: string;
+		aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+		desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+	}, {
+		value: number;
+		label: string;
+		currency: string | null;
+		unit: string;
+		$result: string;
+		$source: string;
+		$entity: string;
+		$field: string;
+		aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+		desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+	}>;
+	export const RuntimeWorkflowResultsSchema: z.ZodObject<{
+		$user: z.ZodString;
+		observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+			$workflow: z.ZodString;
+			businessKey: z.ZodString;
+			measurements: z.ZodArray<z.ZodObject<{
+				$result: z.ZodString;
+				$source: z.ZodString;
+				$entity: z.ZodString;
+				$field: z.ZodString;
+				label: z.ZodString;
+				desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+				value: z.ZodNumber;
+				unit: z.ZodString;
+				currency: z.ZodNullable<z.ZodString>;
+				aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}, {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}>, "many">;
+			kind: z.ZodLiteral<"context">;
+		}, "strip", z.ZodTypeAny, {
+			kind: "context";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		}, {
+			kind: "context";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		}>, z.ZodObject<{
+			$workflow: z.ZodString;
+			businessKey: z.ZodString;
+			measurements: z.ZodArray<z.ZodObject<{
+				$result: z.ZodString;
+				$source: z.ZodString;
+				$entity: z.ZodString;
+				$field: z.ZodString;
+				label: z.ZodString;
+				desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+				value: z.ZodNumber;
+				unit: z.ZodString;
+				currency: z.ZodNullable<z.ZodString>;
+				aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}, {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}>, "many">;
+			kind: z.ZodLiteral<"action">;
+			action: z.ZodObject<{
+				$action: z.ZodString;
+				toolCallId: z.ZodString;
+				observedAt: z.ZodString;
+				$inputMessage: z.ZodString;
+				ingress: z.ZodEnum<["auto", "manual"]>;
+			}, "strip", z.ZodTypeAny, {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			}, {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			}>;
+		}, "strip", z.ZodTypeAny, {
+			action: {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			};
+			kind: "action";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		}, {
+			action: {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			};
+			kind: "action";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		}>]>, "many">;
+	}, "strip", z.ZodTypeAny, {
+		$user: string;
+		observations: ({
+			kind: "context";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		} | {
+			action: {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			};
+			kind: "action";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		})[];
+	}, {
+		$user: string;
+		observations: ({
+			kind: "context";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		} | {
+			action: {
+				observedAt: string;
+				$action: string;
+				toolCallId: string;
+				$inputMessage: string;
+				ingress: "auto" | "manual";
+			};
+			kind: "action";
+			$workflow: string;
+			businessKey: string;
+			measurements: {
+				value: number;
+				label: string;
+				currency: string | null;
+				unit: string;
+				$result: string;
+				$source: string;
+				$entity: string;
+				$field: string;
+				aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+				desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+			}[];
+		})[];
+	}>;
+	export const RuntimeMessageReceiptSchema: z.ZodUnion<[z.ZodObject<{
+		time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>;
+		error: z.ZodOptional<z.ZodString>;
+		errorCode: z.ZodOptional<z.ZodString>;
+		$user: z.ZodOptional<z.ZodString>;
+		contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		providerMessageKey: z.ZodOptional<z.ZodString>;
+		deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+		metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+			schema_version: z.ZodLiteral<1>;
+			user_id: z.ZodString;
+			provider_message_key: z.ZodString;
+			status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+		}, "strip", z.ZodTypeAny, {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		}, {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		}>>;
+		channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+			status: z.ZodString;
+			from: z.ZodOptional<z.ZodString>;
+			sid: z.ZodString;
+			to: z.ZodOptional<z.ZodString>;
+			value: z.ZodLiteral<"sms_phone">;
+		}, "strip", z.ZodTypeAny, {
+			value: "sms_phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			value: "sms_phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>, z.ZodObject<{
+			value: z.ZodLiteral<"web">;
+		}, "strip", z.ZodTypeAny, {
+			value: "web";
+		}, {
+			value: "web";
+		}>, z.ZodObject<{
+			value: z.ZodLiteral<"gmail">;
+			status: z.ZodEnum<["sent", "received"]>;
+		}, "strip", z.ZodTypeAny, {
+			value: "gmail";
+			status: "received" | "sent";
+		}, {
+			value: "gmail";
+			status: "received" | "sent";
+		}>, z.ZodObject<{
+			value: z.ZodLiteral<"sendgrid">;
+			status: z.ZodEnum<["sent", "received"]>;
+		}, "strip", z.ZodTypeAny, {
+			value: "sendgrid";
+			status: "received" | "sent";
+		}, {
+			value: "sendgrid";
+			status: "received" | "sent";
+		}>]>;
+	}, "strip", z.ZodTypeAny, {
+		time: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		channel: {
+			value: "sms_phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | {
+			value: "web";
+		} | {
+			value: "gmail";
+			status: "received" | "sent";
+		} | {
+			value: "sendgrid";
+			status: "received" | "sent";
+		};
+		error?: string | undefined;
+		errorCode?: string | undefined;
+		$user?: string | undefined;
+		contextApplied?: string[] | undefined;
+		providerMessageKey?: string | undefined;
+		deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+		metricsDeliveryScope?: {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		} | undefined;
+	}, {
+		time: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		channel: {
+			value: "sms_phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | {
+			value: "web";
+		} | {
+			value: "gmail";
+			status: "received" | "sent";
+		} | {
+			value: "sendgrid";
+			status: "received" | "sent";
+		};
+		error?: string | undefined;
+		errorCode?: string | undefined;
+		$user?: string | undefined;
+		contextApplied?: string[] | undefined;
+		providerMessageKey?: string | undefined;
+		deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+		metricsDeliveryScope?: {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		} | undefined;
+	}>, z.ZodObject<{
+		time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>;
+		error: z.ZodOptional<z.ZodString>;
+		errorCode: z.ZodOptional<z.ZodString>;
+		$user: z.ZodOptional<z.ZodString>;
+		contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		providerMessageKey: z.ZodOptional<z.ZodString>;
+		deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+		metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+			schema_version: z.ZodLiteral<1>;
+			user_id: z.ZodString;
+			provider_message_key: z.ZodString;
+			status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+		}, "strip", z.ZodTypeAny, {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		}, {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		}>>;
+		environment: z.ZodUnion<[z.ZodObject<{
+			status: z.ZodString;
+			from: z.ZodOptional<z.ZodString>;
+			sid: z.ZodString;
+			to: z.ZodOptional<z.ZodString>;
+			type: z.ZodLiteral<"phone">;
+		}, "strip", z.ZodTypeAny, {
+			type: "phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			type: "phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>, z.ZodObject<{
+			type: z.ZodLiteral<"web">;
+		}, "strip", z.ZodTypeAny, {
+			type: "web";
+		}, {
+			type: "web";
+		}>, z.ZodObject<{
+			type: z.ZodLiteral<"email">;
+			status: z.ZodEnum<["sent", "received"]>;
+		}, "strip", z.ZodTypeAny, {
+			type: "email";
+			status: "received" | "sent";
+		}, {
+			type: "email";
+			status: "received" | "sent";
+		}>]>;
+	}, "strip", z.ZodTypeAny, {
+		time: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		environment: {
+			type: "phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | {
+			type: "web";
+		} | {
+			type: "email";
+			status: "received" | "sent";
+		};
+		error?: string | undefined;
+		errorCode?: string | undefined;
+		$user?: string | undefined;
+		contextApplied?: string[] | undefined;
+		providerMessageKey?: string | undefined;
+		deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+		metricsDeliveryScope?: {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		} | undefined;
+	}, {
+		time: (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		}) & (string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined);
+		environment: {
+			type: "phone";
+			status: string;
+			sid: string;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | {
+			type: "web";
+		} | {
+			type: "email";
+			status: "received" | "sent";
+		};
+		error?: string | undefined;
+		errorCode?: string | undefined;
+		$user?: string | undefined;
+		contextApplied?: string[] | undefined;
+		providerMessageKey?: string | undefined;
+		deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+		metricsDeliveryScope?: {
+			status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+			schema_version: 1;
+			user_id: string;
+			provider_message_key: string;
+		} | undefined;
+	}>]>;
+	export const RuntimeMessagePrivateSchema: z.ZodObject<{
+		$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		workflowResults: z.ZodOptional<z.ZodObject<{
+			$user: z.ZodString;
+			observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"context">;
+			}, "strip", z.ZodTypeAny, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>, z.ZodObject<{
+				$workflow: z.ZodString;
+				businessKey: z.ZodString;
+				measurements: z.ZodArray<z.ZodObject<{
+					$result: z.ZodString;
+					$source: z.ZodString;
+					$entity: z.ZodString;
+					$field: z.ZodString;
+					label: z.ZodString;
+					desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+					value: z.ZodNumber;
+					unit: z.ZodString;
+					currency: z.ZodNullable<z.ZodString>;
+					aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}, {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}>, "many">;
+				kind: z.ZodLiteral<"action">;
+				action: z.ZodObject<{
+					$action: z.ZodString;
+					toolCallId: z.ZodString;
+					observedAt: z.ZodString;
+					$inputMessage: z.ZodString;
+					ingress: z.ZodEnum<["auto", "manual"]>;
+				}, "strip", z.ZodTypeAny, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}, {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}, {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			}>]>, "many">;
+		}, "strip", z.ZodTypeAny, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}, {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		}>>;
+		channelProps: z.ZodOptional<z.ZodObject<{
+			platformMessageId: z.ZodOptional<z.ZodString>;
+			globalMessageId: z.ZodOptional<z.ZodString>;
+			smsMessageSid: z.ZodOptional<z.ZodString>;
+			from: z.ZodOptional<z.ZodString>;
+			to: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}, {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		}>>;
+		contentEdited: z.ZodOptional<z.ZodString>;
+		contentEditedContext: z.ZodOptional<z.ZodString>;
+		contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+		contentEditedTask: z.ZodOptional<z.ZodString>;
+		contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>;
+		contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+			_seconds: z.ZodNumber;
+			_nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			_seconds: number;
+			_nanoseconds: number;
+		}, {
+			_seconds: number;
+			_nanoseconds: number;
+		}>, z.ZodObject<{
+			seconds: z.ZodNumber;
+			nanoseconds: z.ZodNumber;
+		}, "strip", z.ZodTypeAny, {
+			seconds: number;
+			nanoseconds: number;
+		}, {
+			seconds: number;
+			nanoseconds: number;
+		}>]>>>;
+		generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+		ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+		receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				value: z.ZodLiteral<"sms_phone">;
+			}, "strip", z.ZodTypeAny, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				value: "web";
+			}, {
+				value: "web";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"gmail">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "gmail";
+				status: "received" | "sent";
+			}, {
+				value: "gmail";
+				status: "received" | "sent";
+			}>, z.ZodObject<{
+				value: z.ZodLiteral<"sendgrid">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}, {
+				value: "sendgrid";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>, z.ZodObject<{
+			time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>;
+			error: z.ZodOptional<z.ZodString>;
+			errorCode: z.ZodOptional<z.ZodString>;
+			$user: z.ZodOptional<z.ZodString>;
+			contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			providerMessageKey: z.ZodOptional<z.ZodString>;
+			deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+			metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+				schema_version: z.ZodLiteral<1>;
+				user_id: z.ZodString;
+				provider_message_key: z.ZodString;
+				status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+			}, "strip", z.ZodTypeAny, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}, {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			}>>;
+			environment: z.ZodUnion<[z.ZodObject<{
+				status: z.ZodString;
+				from: z.ZodOptional<z.ZodString>;
+				sid: z.ZodString;
+				to: z.ZodOptional<z.ZodString>;
+				type: z.ZodLiteral<"phone">;
+			}, "strip", z.ZodTypeAny, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"web">;
+			}, "strip", z.ZodTypeAny, {
+				type: "web";
+			}, {
+				type: "web";
+			}>, z.ZodObject<{
+				type: z.ZodLiteral<"email">;
+				status: z.ZodEnum<["sent", "received"]>;
+			}, "strip", z.ZodTypeAny, {
+				type: "email";
+				status: "received" | "sent";
+			}, {
+				type: "email";
+				status: "received" | "sent";
+			}>]>;
+		}, "strip", z.ZodTypeAny, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}, {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		}>]>>;
+		replyTo: z.ZodOptional<z.ZodString>;
+	}, "strip", z.ZodTypeAny, {
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
+	}, {
+		$workflowActions?: string[] | undefined;
+		workflowResults?: {
+			$user: string;
+			observations: ({
+				kind: "context";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			} | {
+				action: {
+					observedAt: string;
+					$action: string;
+					toolCallId: string;
+					$inputMessage: string;
+					ingress: "auto" | "manual";
+				};
+				kind: "action";
+				$workflow: string;
+				businessKey: string;
+				measurements: {
+					value: number;
+					label: string;
+					currency: string | null;
+					unit: string;
+					$result: string;
+					$source: string;
+					$entity: string;
+					$field: string;
+					aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+					desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+				}[];
+			})[];
+		} | undefined;
+		channelProps?: {
+			platformMessageId?: string | undefined;
+			globalMessageId?: string | undefined;
+			smsMessageSid?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+		} | undefined;
+		contentEdited?: string | undefined;
+		contentEditedContext?: string | undefined;
+		contentEditedInsertWorkflowActions?: string[] | undefined;
+		contentEditedPriorTasks?: string[] | undefined;
+		contentEditedRemoveWorkflowActions?: string[] | undefined;
+		contentEditedTask?: string | undefined;
+		contentEditedTaskLastUpdate?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | undefined;
+		contextLoaded?: string | {
+			_seconds: number;
+			_nanoseconds: number;
+		} | {
+			seconds: number;
+			nanoseconds: number;
+		} | null | undefined;
+		generated?: boolean | "static" | undefined;
+		ignoreProcess?: boolean | null | undefined;
+		receipt?: {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			channel: {
+				value: "sms_phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				value: "web";
+			} | {
+				value: "gmail";
+				status: "received" | "sent";
+			} | {
+				value: "sendgrid";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | {
+			time: (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			}) & (string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined);
+			environment: {
+				type: "phone";
+				status: string;
+				sid: string;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | {
+				type: "web";
+			} | {
+				type: "email";
+				status: "received" | "sent";
+			};
+			error?: string | undefined;
+			errorCode?: string | undefined;
+			$user?: string | undefined;
+			contextApplied?: string[] | undefined;
+			providerMessageKey?: string | undefined;
+			deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+			metricsDeliveryScope?: {
+				status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+				schema_version: 1;
+				user_id: string;
+				provider_message_key: string;
+			} | undefined;
+		} | undefined;
+		replyTo?: string | undefined;
 	}>;
 	export const CustomerValueSchema: z.ZodUnion<[z.ZodBoolean, z.ZodNumber, z.ZodString]>;
 	export const CustomerSchema: z.ZodObject<{
@@ -6305,13 +13979,12 @@ declare module '@scout9/app/schemas' {
 	}>;
 	export const WorkflowEventSchema: z.ZodObject<{
 		messages: z.ZodArray<z.ZodObject<{
-			id: z.ZodString;
-			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
-			content: z.ZodString;
 			time: z.ZodString;
+			id: z.ZodString;
 			name: z.ZodOptional<z.ZodString>;
+			content: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
 			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				text: z.ZodOptional<z.ZodString>;
 				start: z.ZodNumber;
@@ -6334,13 +14007,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}>, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			contentGenerated: z.ZodOptional<z.ZodString>;
 			contentTransformed: z.ZodOptional<z.ZodString>;
 			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
 			intent: z.ZodOptional<z.ZodString>;
 			intentScore: z.ZodOptional<z.ZodNumber>;
 			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-			scheduled: z.ZodOptional<z.ZodString>;
 			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				id: z.ZodString;
 				type: z.ZodString;
@@ -6370,6 +14044,654 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}>, "many">>;
 			tool_call_id: z.ZodOptional<z.ZodString>;
+			$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			workflowResults: z.ZodOptional<z.ZodObject<{
+				$user: z.ZodString;
+				observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"context">;
+				}, "strip", z.ZodTypeAny, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>, z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"action">;
+					action: z.ZodObject<{
+						$action: z.ZodString;
+						toolCallId: z.ZodString;
+						observedAt: z.ZodString;
+						$inputMessage: z.ZodString;
+						ingress: z.ZodEnum<["auto", "manual"]>;
+					}, "strip", z.ZodTypeAny, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}>;
+				}, "strip", z.ZodTypeAny, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>]>, "many">;
+			}, "strip", z.ZodTypeAny, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}>>;
+			channelProps: z.ZodOptional<z.ZodObject<{
+				platformMessageId: z.ZodOptional<z.ZodString>;
+				globalMessageId: z.ZodOptional<z.ZodString>;
+				smsMessageSid: z.ZodOptional<z.ZodString>;
+				from: z.ZodOptional<z.ZodString>;
+				to: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>>;
+			contentEdited: z.ZodOptional<z.ZodString>;
+			contentEditedContext: z.ZodOptional<z.ZodString>;
+			contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedTask: z.ZodOptional<z.ZodString>;
+			contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>;
+			contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>>;
+			generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+			ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+			receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					value: z.ZodLiteral<"sms_phone">;
+				}, "strip", z.ZodTypeAny, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					value: "web";
+				}, {
+					value: "web";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"gmail">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "gmail";
+					status: "received" | "sent";
+				}, {
+					value: "gmail";
+					status: "received" | "sent";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"sendgrid">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>, z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				environment: z.ZodUnion<[z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					type: z.ZodLiteral<"phone">;
+				}, "strip", z.ZodTypeAny, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					type: "web";
+				}, {
+					type: "web";
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"email">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					type: "email";
+					status: "received" | "sent";
+				}, {
+					type: "email";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>]>>;
+			replyTo: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			time: string;
 			id: string;
@@ -6377,7 +14699,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -6386,13 +14707,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -6402,6 +14724,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}, {
 			time: string;
 			id: string;
@@ -6409,7 +14885,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -6418,13 +14893,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -6434,41 +14910,193 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}>, "many">;
 		conversation: z.ZodObject<{
-			$id: z.ZodOptional<z.ZodString>;
-			$agent: z.ZodString;
-			$customer: z.ZodString;
-			initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
 			channel: z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>;
+			metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+			read: z.ZodOptional<z.ZodString>;
+			forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
 			channelProps: z.ZodOptional<z.ZodObject<{
 				subject: z.ZodOptional<z.ZodString>;
 				platformEmailThreadId: z.ZodOptional<z.ZodString>;
 				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, "strip", z.ZodAny, z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip">, z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip">>>;
+			}, "strip", z.ZodTypeAny, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}>>;
+			intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+			$id: z.ZodString;
+			$agent: z.ZodString;
+			$customer: z.ZodString;
+			initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
 			locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
 			lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
 			lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			lockAttempts: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
 			forwardedTo: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-			forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			forwardNote: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			initiated: z.ZodOptional<z.ZodString>;
-			intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-			intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
-			read: z.ZodOptional<z.ZodString>;
-			metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
 			anticipate: z.ZodOptional<z.ZodObject<{
 				type: z.ZodEnum<["did", "literal", "context"]>;
 				slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
@@ -6510,31 +15138,348 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			}>>;
-			ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
+			$workflow: z.ZodOptional<z.ZodString>;
+			workflow: z.ZodOptional<z.ZodObject<{
+				value: z.ZodNumber;
+				complete: z.ZodBoolean;
+				items: z.ZodRecord<z.ZodString, z.ZodObject<{
+					order: z.ZodNumber;
+					content: z.ZodString;
+					complete: z.ZodBoolean;
+					applicable: z.ZodOptional<z.ZodBoolean>;
+					requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+						name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+						condition: z.ZodString;
+					}, "strip", z.ZodTypeAny, {
+						condition: string;
+						name?: string | null | undefined;
+					}, {
+						condition: string;
+						name?: string | null | undefined;
+					}>, "many">>>;
+					tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+					$workflow: z.ZodOptional<z.ZodString>;
+					$result: z.ZodOptional<z.ZodString>;
+					$source: z.ZodOptional<z.ZodString>;
+					$action: z.ZodOptional<z.ZodString>;
+				}, "strip", z.ZodTypeAny, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>>;
+			}, "strip", z.ZodTypeAny, {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			}, {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			}>>;
+			$business: z.ZodOptional<z.ZodString>;
+			__test: z.ZodOptional<z.ZodBoolean>;
+			__testMetadata: z.ZodOptional<z.ZodObject<{
+				userPhone: z.ZodString;
+				userName: z.ZodString;
+				userEmail: z.ZodOptional<z.ZodString>;
+				twilioPhone: z.ZodOptional<z.ZodString>;
+				scout9Email: z.ZodOptional<z.ZodString>;
+				generationLimit: z.ZodOptional<z.ZodNumber>;
+			}, "strip", z.ZodTypeAny, {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			}, {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			}>>;
+			forwardedResponse: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+				$message: z.ZodString;
+				proof: z.ZodOptional<z.ZodObject<{
+					schemaVersion: z.ZodLiteral<1>;
+					actor: z.ZodObject<{
+						kind: z.ZodLiteral<"auth_user">;
+						$authUser: z.ZodString;
+						source: z.ZodLiteral<"authenticated_web_callable">;
+					}, "strip", z.ZodTypeAny, {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					}, {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					}>;
+					status: z.ZodLiteral<"recorded">;
+					handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+						_seconds: z.ZodNumber;
+						_nanoseconds: z.ZodNumber;
+					}, "strip", z.ZodTypeAny, {
+						_seconds: number;
+						_nanoseconds: number;
+					}, {
+						_seconds: number;
+						_nanoseconds: number;
+					}>, z.ZodObject<{
+						seconds: z.ZodNumber;
+						nanoseconds: z.ZodNumber;
+					}, "strip", z.ZodTypeAny, {
+						seconds: number;
+						nanoseconds: number;
+					}, {
+						seconds: number;
+						nanoseconds: number;
+					}>]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				}, {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				}>>;
+			}, "strip", z.ZodTypeAny, {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			}, {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>]>>;
+			overrideOnCreated: z.ZodOptional<z.ZodBoolean>;
+			customerEmail: z.ZodOptional<z.ZodString>;
+			customerName: z.ZodOptional<z.ZodString>;
+			customerPhone: z.ZodOptional<z.ZodString>;
+			customerPhoto: z.ZodOptional<z.ZodString>;
+			userEmail: z.ZodOptional<z.ZodString>;
+			userName: z.ZodOptional<z.ZodString>;
+			userPhone: z.ZodOptional<z.ZodString>;
+			userPhoto: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -6548,31 +15493,114 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		}, {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -6586,17 +15614,99 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		}>;
 		context: z.ZodAny;
 		message: z.ZodObject<{
-			id: z.ZodString;
-			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
-			content: z.ZodString;
 			time: z.ZodString;
+			id: z.ZodString;
 			name: z.ZodOptional<z.ZodString>;
+			content: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
 			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				text: z.ZodOptional<z.ZodString>;
 				start: z.ZodNumber;
@@ -6619,13 +15729,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}>, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			contentGenerated: z.ZodOptional<z.ZodString>;
 			contentTransformed: z.ZodOptional<z.ZodString>;
 			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
 			intent: z.ZodOptional<z.ZodString>;
 			intentScore: z.ZodOptional<z.ZodNumber>;
 			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-			scheduled: z.ZodOptional<z.ZodString>;
 			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				id: z.ZodString;
 				type: z.ZodString;
@@ -6655,6 +15766,654 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}>, "many">>;
 			tool_call_id: z.ZodOptional<z.ZodString>;
+			$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			workflowResults: z.ZodOptional<z.ZodObject<{
+				$user: z.ZodString;
+				observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"context">;
+				}, "strip", z.ZodTypeAny, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>, z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"action">;
+					action: z.ZodObject<{
+						$action: z.ZodString;
+						toolCallId: z.ZodString;
+						observedAt: z.ZodString;
+						$inputMessage: z.ZodString;
+						ingress: z.ZodEnum<["auto", "manual"]>;
+					}, "strip", z.ZodTypeAny, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}>;
+				}, "strip", z.ZodTypeAny, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>]>, "many">;
+			}, "strip", z.ZodTypeAny, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}>>;
+			channelProps: z.ZodOptional<z.ZodObject<{
+				platformMessageId: z.ZodOptional<z.ZodString>;
+				globalMessageId: z.ZodOptional<z.ZodString>;
+				smsMessageSid: z.ZodOptional<z.ZodString>;
+				from: z.ZodOptional<z.ZodString>;
+				to: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>>;
+			contentEdited: z.ZodOptional<z.ZodString>;
+			contentEditedContext: z.ZodOptional<z.ZodString>;
+			contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedTask: z.ZodOptional<z.ZodString>;
+			contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>;
+			contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>>;
+			generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+			ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+			receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					value: z.ZodLiteral<"sms_phone">;
+				}, "strip", z.ZodTypeAny, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					value: "web";
+				}, {
+					value: "web";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"gmail">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "gmail";
+					status: "received" | "sent";
+				}, {
+					value: "gmail";
+					status: "received" | "sent";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"sendgrid">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>, z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				environment: z.ZodUnion<[z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					type: z.ZodLiteral<"phone">;
+				}, "strip", z.ZodTypeAny, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					type: "web";
+				}, {
+					type: "web";
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"email">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					type: "email";
+					status: "received" | "sent";
+				}, {
+					type: "email";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>]>>;
+			replyTo: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			time: string;
 			id: string;
@@ -6662,7 +16421,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -6671,13 +16429,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -6687,6 +16446,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}, {
 			time: string;
 			id: string;
@@ -6694,7 +16607,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -6703,13 +16615,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -6719,6 +16632,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}>;
 		agent: z.ZodObject<Omit<{
 			inactive: z.ZodOptional<z.ZodBoolean>;
@@ -7019,6 +17086,1801 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
+		};
+		agent: {
+			id: string;
+			title: string;
+			inactive?: boolean | undefined;
+			img?: string | null | undefined;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			deployed?: {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			} | undefined;
+			isFreeProgrammablePhoneNumber?: boolean | undefined;
+			programmablePhoneNumber?: string | undefined;
+			programmablePhoneNumberSid?: string | undefined;
+			programmableEmail?: string | undefined;
+			forwardEmail?: string | undefined;
+			forwardPhone?: string | undefined;
+		};
+		customer: {
+			name: string;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			email?: string | null | undefined;
+			phone?: string | null | undefined;
+			img?: string | null | undefined;
+			neighborhood?: string | null | undefined;
+			city?: string | null | undefined;
+			country?: string | null | undefined;
+			line1?: string | null | undefined;
+			line2?: string | null | undefined;
+			postal_code?: string | null | undefined;
+			state?: string | null | undefined;
+			town?: string | null | undefined;
+			joined?: string | null | undefined;
+			stripe?: string | null | undefined;
+			stripeDev?: string | null | undefined;
+		} & {
+			[k: string]: string | number | boolean | undefined;
+		};
+		intent: {
+			current: string | null;
+			flow: string[];
+			initial: string | null;
+		};
+		messages: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
+		}[];
+		conversation: {
+			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
+			$agent: string;
+			$customer: string;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
+			initialContexts?: string[] | undefined;
+			locked?: boolean | null | undefined;
+			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+			lockedReason?: string | null | undefined;
+			lockAttempts?: number | null | undefined;
+			forwardedTo?: string | null | undefined;
+			forwardNote?: string | null | undefined;
+			initiated?: string | undefined;
+			anticipate?: {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			} | undefined;
+			command?: {
+				path: string;
+				entity: string;
+			} | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
+		};
+		stagnationCount: number;
+		context?: any;
+		note?: string | undefined;
+	}, {
+		message: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
+		};
+		agent: {
+			id: string;
+			inactive?: boolean | undefined;
+			img?: string | null | undefined;
+			title?: string | undefined;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			deployed?: {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			} | undefined;
+			isFreeProgrammablePhoneNumber?: boolean | undefined;
+			programmablePhoneNumber?: string | undefined;
+			programmablePhoneNumberSid?: string | undefined;
+			programmableEmail?: string | undefined;
+			forwardEmail?: string | undefined;
+			forwardPhone?: string | undefined;
+		};
+		customer: {
+			name: string;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			email?: string | null | undefined;
+			phone?: string | null | undefined;
+			img?: string | null | undefined;
+			neighborhood?: string | null | undefined;
+			city?: string | null | undefined;
+			country?: string | null | undefined;
+			line1?: string | null | undefined;
+			line2?: string | null | undefined;
+			postal_code?: string | null | undefined;
+			state?: string | null | undefined;
+			town?: string | null | undefined;
+			joined?: string | null | undefined;
+			stripe?: string | null | undefined;
+			stripeDev?: string | null | undefined;
+		} & {
+			[k: string]: string | number | boolean | undefined;
+		};
+		intent: {
+			current: string | null;
+			flow: string[];
+			initial: string | null;
+		};
+		messages: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
+		}[];
+		conversation: {
+			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
+			$agent: string;
+			$customer: string;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
+			initialContexts?: string[] | undefined;
+			locked?: boolean | null | undefined;
+			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+			lockedReason?: string | null | undefined;
+			lockAttempts?: number | null | undefined;
+			forwardedTo?: string | null | undefined;
+			forwardNote?: string | null | undefined;
+			initiated?: string | undefined;
+			anticipate?: {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			} | undefined;
+			command?: {
+				path: string;
+				entity: string;
+			} | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
+		};
+		stagnationCount: number;
+		context?: any;
+		note?: string | undefined;
+	}>;
+	/** Public REST event projection; internal Workflow entry points use WorkflowEventSchema. */
+	export const PublicWorkflowEventSchema: z.ZodObject<{
+		agent: z.ZodObject<Omit<{
+			inactive: z.ZodOptional<z.ZodBoolean>;
+			img: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			title: z.ZodDefault<z.ZodOptional<z.ZodString>>;
+			context: z.ZodDefault<z.ZodOptional<z.ZodString>>;
+			firstName: z.ZodOptional<z.ZodString>;
+			lastName: z.ZodOptional<z.ZodString>;
+			deployed: z.ZodOptional<z.ZodObject<{
+				web: z.ZodOptional<z.ZodString>;
+				phone: z.ZodOptional<z.ZodString>;
+				email: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			}, {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			}>>;
+			isFreeProgrammablePhoneNumber: z.ZodOptional<z.ZodBoolean>;
+			programmablePhoneNumber: z.ZodOptional<z.ZodString>;
+			programmablePhoneNumberSid: z.ZodOptional<z.ZodString>;
+			programmableEmail: z.ZodOptional<z.ZodString>;
+			forwardEmail: z.ZodOptional<z.ZodString>;
+			forwardPhone: z.ZodOptional<z.ZodString>;
+			includedLocations: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			excludedLocations: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			model: z.ZodDefault<z.ZodOptional<z.ZodEnum<["Scout9", "bard", "openai"]>>>;
+			transcripts: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodObject<{
+				id: z.ZodString;
+				role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
+				content: z.ZodString;
+				time: z.ZodString;
+				name: z.ZodOptional<z.ZodString>;
+				context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+				delayInSeconds: z.ZodOptional<z.ZodNumber>;
+				entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
+					text: z.ZodOptional<z.ZodString>;
+					start: z.ZodNumber;
+					end: z.ZodNumber;
+					option: z.ZodOptional<z.ZodString>;
+					subType: z.ZodOptional<z.ZodString>;
+					type: z.ZodString;
+				}, "strip", z.ZodTypeAny, {
+					type: string;
+					end: number;
+					start: number;
+					text?: string | undefined;
+					option?: string | undefined;
+					subType?: string | undefined;
+				}, {
+					type: string;
+					end: number;
+					start: number;
+					text?: string | undefined;
+					option?: string | undefined;
+					subType?: string | undefined;
+				}>, "many">>;
+				contentGenerated: z.ZodOptional<z.ZodString>;
+				contentTransformed: z.ZodOptional<z.ZodString>;
+				ignoreTransform: z.ZodOptional<z.ZodBoolean>;
+				intent: z.ZodOptional<z.ZodString>;
+				intentScore: z.ZodOptional<z.ZodNumber>;
+				mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				scheduled: z.ZodOptional<z.ZodString>;
+				tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
+					id: z.ZodString;
+					type: z.ZodString;
+					function: z.ZodObject<{
+						arguments: z.ZodString;
+						name: z.ZodString;
+					}, "strip", z.ZodTypeAny, {
+						name: string;
+						arguments: string;
+					}, {
+						name: string;
+						arguments: string;
+					}>;
+				}, "strip", z.ZodTypeAny, {
+					function: {
+						name: string;
+						arguments: string;
+					};
+					type: string;
+					id: string;
+				}, {
+					function: {
+						name: string;
+						arguments: string;
+					};
+					type: string;
+					id: string;
+				}>, "many">>;
+				tool_call_id: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				time: string;
+				id: string;
+				content: string;
+				role: "agent" | "customer" | "system" | "tool";
+				name?: string | undefined;
+				context?: Record<string, any> | undefined;
+				delayInSeconds?: number | undefined;
+				entities?: {
+					type: string;
+					end: number;
+					start: number;
+					text?: string | undefined;
+					option?: string | undefined;
+					subType?: string | undefined;
+				}[] | undefined;
+				contentGenerated?: string | undefined;
+				contentTransformed?: string | undefined;
+				ignoreTransform?: boolean | undefined;
+				intent?: string | undefined;
+				intentScore?: number | undefined;
+				mediaUrls?: string[] | undefined;
+				scheduled?: string | undefined;
+				tool_calls?: {
+					function: {
+						name: string;
+						arguments: string;
+					};
+					type: string;
+					id: string;
+				}[] | undefined;
+				tool_call_id?: string | undefined;
+			}, {
+				time: string;
+				id: string;
+				content: string;
+				role: "agent" | "customer" | "system" | "tool";
+				name?: string | undefined;
+				context?: Record<string, any> | undefined;
+				delayInSeconds?: number | undefined;
+				entities?: {
+					type: string;
+					end: number;
+					start: number;
+					text?: string | undefined;
+					option?: string | undefined;
+					subType?: string | undefined;
+				}[] | undefined;
+				contentGenerated?: string | undefined;
+				contentTransformed?: string | undefined;
+				ignoreTransform?: boolean | undefined;
+				intent?: string | undefined;
+				intentScore?: number | undefined;
+				mediaUrls?: string[] | undefined;
+				scheduled?: string | undefined;
+				tool_calls?: {
+					function: {
+						name: string;
+						arguments: string;
+					};
+					type: string;
+					id: string;
+				}[] | undefined;
+				tool_call_id?: string | undefined;
+			}>, "many">, "many">>;
+			audios: z.ZodOptional<z.ZodArray<z.ZodAny, "many">>;
+			pmt: z.ZodOptional<z.ZodObject<{
+				tag: z.ZodOptional<z.ZodString>;
+				ingress: z.ZodEnum<["auto", "manual", "app", "workflow"]>;
+				llm: z.ZodOptional<z.ZodString>;
+				webhookUri: z.ZodOptional<z.ZodString>;
+				watermarkEnabled: z.ZodOptional<z.ZodBoolean>;
+				watermark: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				ingress: "auto" | "manual" | "app" | "workflow";
+				tag?: string | undefined;
+				llm?: string | undefined;
+				webhookUri?: string | undefined;
+				watermarkEnabled?: boolean | undefined;
+				watermark?: string | undefined;
+			}, {
+				ingress: "auto" | "manual" | "app" | "workflow";
+				tag?: string | undefined;
+				llm?: string | undefined;
+				webhookUri?: string | undefined;
+				watermarkEnabled?: boolean | undefined;
+				watermark?: string | undefined;
+			}>>;
+			id: z.ZodString;
+		}, "context" | "includedLocations" | "excludedLocations" | "model" | "transcripts" | "audios" | "pmt">, "strip", z.ZodTypeAny, {
+			id: string;
+			title: string;
+			inactive?: boolean | undefined;
+			img?: string | null | undefined;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			deployed?: {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			} | undefined;
+			isFreeProgrammablePhoneNumber?: boolean | undefined;
+			programmablePhoneNumber?: string | undefined;
+			programmablePhoneNumberSid?: string | undefined;
+			programmableEmail?: string | undefined;
+			forwardEmail?: string | undefined;
+			forwardPhone?: string | undefined;
+		}, {
+			id: string;
+			inactive?: boolean | undefined;
+			img?: string | null | undefined;
+			title?: string | undefined;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			deployed?: {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			} | undefined;
+			isFreeProgrammablePhoneNumber?: boolean | undefined;
+			programmablePhoneNumber?: string | undefined;
+			programmablePhoneNumberSid?: string | undefined;
+			programmableEmail?: string | undefined;
+			forwardEmail?: string | undefined;
+			forwardPhone?: string | undefined;
+		}>;
+		context: z.ZodAny;
+		customer: z.ZodObject<{
+			firstName: z.ZodOptional<z.ZodString>;
+			lastName: z.ZodOptional<z.ZodString>;
+			name: z.ZodString;
+			email: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			phone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			img: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			neighborhood: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			city: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			country: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line1: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line2: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			postal_code: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			state: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			town: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			joined: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripe: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripeDev: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+		}, "strip", z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodNumber, z.ZodString]>>, z.objectOutputType<{
+			firstName: z.ZodOptional<z.ZodString>;
+			lastName: z.ZodOptional<z.ZodString>;
+			name: z.ZodString;
+			email: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			phone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			img: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			neighborhood: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			city: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			country: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line1: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line2: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			postal_code: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			state: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			town: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			joined: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripe: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripeDev: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+		}, z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodNumber, z.ZodString]>>, "strip">, z.objectInputType<{
+			firstName: z.ZodOptional<z.ZodString>;
+			lastName: z.ZodOptional<z.ZodString>;
+			name: z.ZodString;
+			email: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			phone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			img: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			neighborhood: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			city: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			country: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line1: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			line2: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			postal_code: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			state: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			town: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			joined: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripe: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+			stripeDev: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+		}, z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodNumber, z.ZodString]>>, "strip">>;
+		intent: z.ZodObject<{
+			current: z.ZodNullable<z.ZodString>;
+			flow: z.ZodArray<z.ZodString, "many">;
+			initial: z.ZodNullable<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			current: string | null;
+			flow: string[];
+			initial: string | null;
+		}, {
+			current: string | null;
+			flow: string[];
+			initial: string | null;
+		}>;
+		note: z.ZodOptional<z.ZodString>;
+		stagnationCount: z.ZodNumber;
+		conversation: z.ZodObject<{
+			$id: z.ZodString;
+			$agent: z.ZodString;
+			$customer: z.ZodString;
+			initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			channel: z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>;
+			channelProps: z.ZodOptional<z.ZodObject<{
+				subject: z.ZodOptional<z.ZodString>;
+				platformEmailThreadId: z.ZodOptional<z.ZodString>;
+				smsMessageSid: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}>>;
+			locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
+			lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
+			lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			lockAttempts: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+			forwardedTo: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			forwardNote: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			initiated: z.ZodOptional<z.ZodString>;
+			intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+			read: z.ZodOptional<z.ZodString>;
+			metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+			anticipate: z.ZodOptional<z.ZodObject<{
+				type: z.ZodEnum<["did", "literal", "context"]>;
+				slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
+				did: z.ZodOptional<z.ZodString>;
+				map: z.ZodOptional<z.ZodArray<z.ZodObject<{
+					slot: z.ZodString;
+					keywords: z.ZodArray<z.ZodString, "many">;
+				}, "strip", z.ZodTypeAny, {
+					slot: string;
+					keywords: string[];
+				}, {
+					slot: string;
+					keywords: string[];
+				}>, "many">>;
+			}, "strip", z.ZodTypeAny, {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			}, {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			}>>;
+			command: z.ZodOptional<z.ZodObject<{
+				path: z.ZodString;
+				entity: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				path: string;
+				entity: string;
+			}, {
+				path: string;
+				entity: string;
+			}>>;
+			ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
+		}, "strip", z.ZodTypeAny, {
+			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
+			$agent: string;
+			$customer: string;
+			initialContexts?: string[] | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			locked?: boolean | null | undefined;
+			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+			lockedReason?: string | null | undefined;
+			lockAttempts?: number | null | undefined;
+			forwardedTo?: string | null | undefined;
+			forwarded?: string | null | undefined;
+			forwardNote?: string | null | undefined;
+			initiated?: string | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
+			read?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			anticipate?: {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			} | undefined;
+			command?: {
+				path: string;
+				entity: string;
+			} | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		}, {
+			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
+			$agent: string;
+			$customer: string;
+			initialContexts?: string[] | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			locked?: boolean | null | undefined;
+			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+			lockedReason?: string | null | undefined;
+			lockAttempts?: number | null | undefined;
+			forwardedTo?: string | null | undefined;
+			forwarded?: string | null | undefined;
+			forwardNote?: string | null | undefined;
+			initiated?: string | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
+			read?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			anticipate?: {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			} | undefined;
+			command?: {
+				path: string;
+				entity: string;
+			} | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		}>;
+		messages: z.ZodArray<z.ZodObject<{
+			id: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
+			content: z.ZodString;
+			time: z.ZodString;
+			name: z.ZodOptional<z.ZodString>;
+			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
+			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				text: z.ZodOptional<z.ZodString>;
+				start: z.ZodNumber;
+				end: z.ZodNumber;
+				option: z.ZodOptional<z.ZodString>;
+				subType: z.ZodOptional<z.ZodString>;
+				type: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}, {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}>, "many">>;
+			contentGenerated: z.ZodOptional<z.ZodString>;
+			contentTransformed: z.ZodOptional<z.ZodString>;
+			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
+			intent: z.ZodOptional<z.ZodString>;
+			intentScore: z.ZodOptional<z.ZodNumber>;
+			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				id: z.ZodString;
+				type: z.ZodString;
+				function: z.ZodObject<{
+					arguments: z.ZodString;
+					name: z.ZodString;
+				}, "strip", z.ZodTypeAny, {
+					name: string;
+					arguments: string;
+				}, {
+					name: string;
+					arguments: string;
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}, {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}>, "many">>;
+			tool_call_id: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		}, {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		}>, "many">;
+		message: z.ZodObject<{
+			id: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
+			content: z.ZodString;
+			time: z.ZodString;
+			name: z.ZodOptional<z.ZodString>;
+			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
+			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				text: z.ZodOptional<z.ZodString>;
+				start: z.ZodNumber;
+				end: z.ZodNumber;
+				option: z.ZodOptional<z.ZodString>;
+				subType: z.ZodOptional<z.ZodString>;
+				type: z.ZodString;
+			}, "strip", z.ZodTypeAny, {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}, {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}>, "many">>;
+			contentGenerated: z.ZodOptional<z.ZodString>;
+			contentTransformed: z.ZodOptional<z.ZodString>;
+			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
+			intent: z.ZodOptional<z.ZodString>;
+			intentScore: z.ZodOptional<z.ZodNumber>;
+			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
+				id: z.ZodString;
+				type: z.ZodString;
+				function: z.ZodObject<{
+					arguments: z.ZodString;
+					name: z.ZodString;
+				}, "strip", z.ZodTypeAny, {
+					name: string;
+					arguments: string;
+				}, {
+					name: string;
+					arguments: string;
+				}>;
+			}, "strip", z.ZodTypeAny, {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}, {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}>, "many">>;
+			tool_call_id: z.ZodOptional<z.ZodString>;
+		}, "strip", z.ZodTypeAny, {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		}, {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		}>;
+	}, "strip", z.ZodTypeAny, {
+		message: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
 			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
@@ -7125,16 +18987,15 @@ declare module '@scout9/app/schemas' {
 		}[];
 		conversation: {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
@@ -7279,16 +19140,15 @@ declare module '@scout9/app/schemas' {
 		}[];
 		conversation: {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
@@ -7320,6 +19180,160 @@ declare module '@scout9/app/schemas' {
 		context?: any;
 		note?: string | undefined;
 	}>;
+	export function toPublicWorkflowEvent(event: unknown): {
+		message: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		};
+		agent: {
+			id: string;
+			title: string;
+			inactive?: boolean | undefined;
+			img?: string | null | undefined;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			deployed?: {
+				web?: string | undefined;
+				phone?: string | undefined;
+				email?: string | undefined;
+			} | undefined;
+			isFreeProgrammablePhoneNumber?: boolean | undefined;
+			programmablePhoneNumber?: string | undefined;
+			programmablePhoneNumberSid?: string | undefined;
+			programmableEmail?: string | undefined;
+			forwardEmail?: string | undefined;
+			forwardPhone?: string | undefined;
+		};
+		customer: {
+			name: string;
+			firstName?: string | undefined;
+			lastName?: string | undefined;
+			email?: string | null | undefined;
+			phone?: string | null | undefined;
+			img?: string | null | undefined;
+			neighborhood?: string | null | undefined;
+			city?: string | null | undefined;
+			country?: string | null | undefined;
+			line1?: string | null | undefined;
+			line2?: string | null | undefined;
+			postal_code?: string | null | undefined;
+			state?: string | null | undefined;
+			town?: string | null | undefined;
+			joined?: string | null | undefined;
+			stripe?: string | null | undefined;
+			stripeDev?: string | null | undefined;
+		} & {
+			[k: string]: string | number | boolean | undefined;
+		};
+		intent: {
+			current: string | null;
+			flow: string[];
+			initial: string | null;
+		};
+		messages: {
+			time: string;
+			id: string;
+			content: string;
+			role: "agent" | "customer" | "system" | "tool";
+			name?: string | undefined;
+			context?: Record<string, any> | undefined;
+			delayInSeconds?: number | undefined;
+			entities?: {
+				type: string;
+				end: number;
+				start: number;
+				text?: string | undefined;
+				option?: string | undefined;
+				subType?: string | undefined;
+			}[] | undefined;
+			contentGenerated?: string | undefined;
+			contentTransformed?: string | undefined;
+			ignoreTransform?: boolean | undefined;
+			intent?: string | undefined;
+			intentScore?: number | undefined;
+			mediaUrls?: string[] | undefined;
+			scheduled?: string | undefined;
+			tool_calls?: {
+				function: {
+					name: string;
+					arguments: string;
+				};
+				type: string;
+				id: string;
+			}[] | undefined;
+			tool_call_id?: string | undefined;
+		}[];
+		conversation: {
+			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
+			$agent: string;
+			$customer: string;
+			initialContexts?: string[] | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			locked?: boolean | null | undefined;
+			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
+			lockedReason?: string | null | undefined;
+			lockAttempts?: number | null | undefined;
+			forwardedTo?: string | null | undefined;
+			forwarded?: string | null | undefined;
+			forwardNote?: string | null | undefined;
+			initiated?: string | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
+			read?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			anticipate?: {
+				type: "literal" | "context" | "did";
+				slots: Record<string, any[]>;
+				did?: string | undefined;
+				map?: {
+					slot: string;
+					keywords: string[];
+				}[] | undefined;
+			} | undefined;
+			command?: {
+				path: string;
+				entity: string;
+			} | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+		};
+		stagnationCount: number;
+		context?: any;
+		note?: string | undefined;
+	};
 	export const DirectMessageSchema: z.ZodObject<Omit<{
 		id: z.ZodOptional<z.ZodString>;
 		role: z.ZodOptional<z.ZodEnum<["agent", "customer", "system", "tool"]>>;
@@ -7390,6 +19404,7 @@ declare module '@scout9/app/schemas' {
 		name?: string | undefined;
 		content?: string | undefined;
 		context?: Record<string, any> | undefined;
+		scheduled?: string | undefined;
 		delayInSeconds?: number | undefined;
 		contentGenerated?: string | undefined;
 		contentTransformed?: string | undefined;
@@ -7397,7 +19412,6 @@ declare module '@scout9/app/schemas' {
 		intent?: string | undefined;
 		intentScore?: number | undefined;
 		mediaUrls?: string[] | undefined;
-		scheduled?: string | undefined;
 		tool_calls?: {
 			function: {
 				name: string;
@@ -7411,6 +19425,7 @@ declare module '@scout9/app/schemas' {
 		name?: string | undefined;
 		content?: string | undefined;
 		context?: Record<string, any> | undefined;
+		scheduled?: string | undefined;
 		delayInSeconds?: number | undefined;
 		contentGenerated?: string | undefined;
 		contentTransformed?: string | undefined;
@@ -7418,7 +19433,6 @@ declare module '@scout9/app/schemas' {
 		intent?: string | undefined;
 		intentScore?: number | undefined;
 		mediaUrls?: string[] | undefined;
-		scheduled?: string | undefined;
 		tool_calls?: {
 			function: {
 				name: string;
@@ -7689,6 +19703,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -7696,7 +19711,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -7710,6 +19724,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -7717,7 +19732,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -7839,6 +19853,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -7846,7 +19861,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -7924,6 +19938,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -7931,7 +19946,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -8064,6 +20078,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -8071,7 +20086,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -8085,6 +20099,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -8092,7 +20107,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -8493,6 +20507,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8500,7 +20515,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -8514,6 +20528,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8521,7 +20536,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -8643,6 +20657,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8650,7 +20665,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -8728,6 +20742,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8735,7 +20750,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -8964,6 +20978,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8971,7 +20986,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -8985,6 +20999,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -8992,7 +21007,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9114,6 +21128,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9121,7 +21136,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9199,6 +21213,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9206,7 +21221,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9287,6 +21301,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9294,7 +21309,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9373,6 +21387,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9380,7 +21395,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9461,6 +21475,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9468,7 +21483,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9547,6 +21561,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -9554,7 +21569,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -9656,6 +21670,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -9663,7 +21678,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -9677,6 +21691,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -9684,7 +21699,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -9892,6 +21906,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -9899,7 +21914,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -9978,6 +21992,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -9985,7 +22000,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -10093,6 +22107,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -10100,7 +22115,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -10223,6 +22237,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -10230,7 +22245,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -10309,6 +22323,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -10316,7 +22331,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -10353,6 +22367,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -10360,7 +22375,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -10450,6 +22464,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -10457,7 +22472,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -10580,6 +22594,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -10587,7 +22602,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -10666,6 +22680,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -10673,7 +22688,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -10710,6 +22724,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -10717,7 +22732,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -10877,6 +22891,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -10884,7 +22899,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -10898,6 +22912,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -10905,7 +22920,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -11306,6 +23320,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11313,7 +23328,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11327,6 +23341,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11334,7 +23349,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11456,6 +23470,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11463,7 +23478,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11541,6 +23555,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11548,7 +23563,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11777,6 +23791,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11784,7 +23799,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11798,6 +23812,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11805,7 +23820,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -11927,6 +23941,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -11934,7 +23949,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12012,6 +24026,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -12019,7 +24034,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12100,6 +24114,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -12107,7 +24122,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12186,6 +24200,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -12193,7 +24208,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12274,6 +24288,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -12281,7 +24296,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12360,6 +24374,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -12367,7 +24382,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -12469,6 +24483,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -12476,7 +24491,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -12490,6 +24504,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -12497,7 +24512,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -12705,6 +24719,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -12712,7 +24727,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -12791,6 +24805,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -12798,7 +24813,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -12906,6 +24920,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -12913,7 +24928,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -13036,6 +25050,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -13043,7 +25058,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -13122,6 +25136,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -13129,7 +25144,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -13166,6 +25180,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -13173,7 +25188,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -13263,6 +25277,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -13270,7 +25285,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -13393,6 +25407,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -13400,7 +25415,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -13479,6 +25493,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -13486,7 +25501,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -13523,6 +25537,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -13530,7 +25545,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -13686,6 +25700,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -13693,7 +25708,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -13707,6 +25721,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -13714,7 +25729,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -14115,6 +26129,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14122,7 +26137,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14136,6 +26150,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14143,7 +26158,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14265,6 +26279,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14272,7 +26287,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14350,6 +26364,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14357,7 +26372,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14586,6 +26600,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14593,7 +26608,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14607,6 +26621,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14614,7 +26629,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14736,6 +26750,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14743,7 +26758,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14821,6 +26835,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14828,7 +26843,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14909,6 +26923,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -14916,7 +26931,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -14995,6 +27009,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -15002,7 +27017,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -15083,6 +27097,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -15090,7 +27105,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -15169,6 +27183,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -15176,7 +27191,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -15278,6 +27292,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -15285,7 +27300,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -15299,6 +27313,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -15306,7 +27321,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -15514,6 +27528,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -15521,7 +27536,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -15600,6 +27614,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -15607,7 +27622,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -15715,6 +27729,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -15722,7 +27737,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -15845,6 +27859,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -15852,7 +27867,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -15931,6 +27945,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -15938,7 +27953,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -15975,6 +27989,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -15982,7 +27997,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -16072,6 +28086,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -16079,7 +28094,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -16202,6 +28216,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -16209,7 +28224,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -16288,6 +28302,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -16295,7 +28310,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -16332,6 +28346,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -16339,7 +28354,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -16427,13 +28441,12 @@ declare module '@scout9/app/schemas' {
 	}>, "many">]>;
 	export const WorkflowFunctionSchema: z.ZodFunction<z.ZodTuple<[z.ZodObject<{
 		messages: z.ZodArray<z.ZodObject<{
-			id: z.ZodString;
-			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
-			content: z.ZodString;
 			time: z.ZodString;
+			id: z.ZodString;
 			name: z.ZodOptional<z.ZodString>;
+			content: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
 			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				text: z.ZodOptional<z.ZodString>;
 				start: z.ZodNumber;
@@ -16456,13 +28469,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}>, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			contentGenerated: z.ZodOptional<z.ZodString>;
 			contentTransformed: z.ZodOptional<z.ZodString>;
 			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
 			intent: z.ZodOptional<z.ZodString>;
 			intentScore: z.ZodOptional<z.ZodNumber>;
 			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-			scheduled: z.ZodOptional<z.ZodString>;
 			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				id: z.ZodString;
 				type: z.ZodString;
@@ -16492,6 +28506,654 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}>, "many">>;
 			tool_call_id: z.ZodOptional<z.ZodString>;
+			$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			workflowResults: z.ZodOptional<z.ZodObject<{
+				$user: z.ZodString;
+				observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"context">;
+				}, "strip", z.ZodTypeAny, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>, z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"action">;
+					action: z.ZodObject<{
+						$action: z.ZodString;
+						toolCallId: z.ZodString;
+						observedAt: z.ZodString;
+						$inputMessage: z.ZodString;
+						ingress: z.ZodEnum<["auto", "manual"]>;
+					}, "strip", z.ZodTypeAny, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}>;
+				}, "strip", z.ZodTypeAny, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>]>, "many">;
+			}, "strip", z.ZodTypeAny, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}>>;
+			channelProps: z.ZodOptional<z.ZodObject<{
+				platformMessageId: z.ZodOptional<z.ZodString>;
+				globalMessageId: z.ZodOptional<z.ZodString>;
+				smsMessageSid: z.ZodOptional<z.ZodString>;
+				from: z.ZodOptional<z.ZodString>;
+				to: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>>;
+			contentEdited: z.ZodOptional<z.ZodString>;
+			contentEditedContext: z.ZodOptional<z.ZodString>;
+			contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedTask: z.ZodOptional<z.ZodString>;
+			contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>;
+			contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>>;
+			generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+			ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+			receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					value: z.ZodLiteral<"sms_phone">;
+				}, "strip", z.ZodTypeAny, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					value: "web";
+				}, {
+					value: "web";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"gmail">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "gmail";
+					status: "received" | "sent";
+				}, {
+					value: "gmail";
+					status: "received" | "sent";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"sendgrid">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>, z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				environment: z.ZodUnion<[z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					type: z.ZodLiteral<"phone">;
+				}, "strip", z.ZodTypeAny, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					type: "web";
+				}, {
+					type: "web";
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"email">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					type: "email";
+					status: "received" | "sent";
+				}, {
+					type: "email";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>]>>;
+			replyTo: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			time: string;
 			id: string;
@@ -16499,7 +29161,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -16508,13 +29169,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -16524,6 +29186,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}, {
 			time: string;
 			id: string;
@@ -16531,7 +29347,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -16540,13 +29355,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -16556,41 +29372,193 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}>, "many">;
 		conversation: z.ZodObject<{
-			$id: z.ZodOptional<z.ZodString>;
-			$agent: z.ZodString;
-			$customer: z.ZodString;
-			initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
 			channel: z.ZodEnum<["web", "demo_phone_test", "sms_phone", "outlook", "gmail", "iphone", "android", "teams", "discord", "whatsapp"]>;
+			metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+			read: z.ZodOptional<z.ZodString>;
+			forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
 			channelProps: z.ZodOptional<z.ZodObject<{
 				subject: z.ZodOptional<z.ZodString>;
 				platformEmailThreadId: z.ZodOptional<z.ZodString>;
 				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, "strip", z.ZodAny, z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip">, z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip">>>;
+			}, "strip", z.ZodTypeAny, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}, {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			}>>;
+			intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+			intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
+			$id: z.ZodString;
+			$agent: z.ZodString;
+			$customer: z.ZodString;
+			initialContexts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
 			locked: z.ZodNullable<z.ZodOptional<z.ZodBoolean>>;
 			lockCode: z.ZodOptional<z.ZodEnum<["workflow_stagnation", "max_lock_attempts", "runtime_error", "manual_mode", "policy_block"]>>;
 			lockedReason: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			lockAttempts: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
 			forwardedTo: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-			forwarded: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			forwardNote: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 			initiated: z.ZodOptional<z.ZodString>;
-			intent: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-			intentScore: z.ZodNullable<z.ZodOptional<z.ZodNumber>>;
-			read: z.ZodOptional<z.ZodString>;
-			metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
 			anticipate: z.ZodOptional<z.ZodObject<{
 				type: z.ZodEnum<["did", "literal", "context"]>;
 				slots: z.ZodRecord<z.ZodString, z.ZodArray<z.ZodAny, "many">>;
@@ -16632,31 +29600,348 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			}>>;
-			ingress: z.ZodOptional<z.ZodEnum<["auto", "manual", "app", "webhook"]>>;
+			$workflow: z.ZodOptional<z.ZodString>;
+			workflow: z.ZodOptional<z.ZodObject<{
+				value: z.ZodNumber;
+				complete: z.ZodBoolean;
+				items: z.ZodRecord<z.ZodString, z.ZodObject<{
+					order: z.ZodNumber;
+					content: z.ZodString;
+					complete: z.ZodBoolean;
+					applicable: z.ZodOptional<z.ZodBoolean>;
+					requires: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodObject<{
+						name: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+						condition: z.ZodString;
+					}, "strip", z.ZodTypeAny, {
+						condition: string;
+						name?: string | null | undefined;
+					}, {
+						condition: string;
+						name?: string | null | undefined;
+					}>, "many">>>;
+					tasks: z.ZodNullable<z.ZodOptional<z.ZodArray<z.ZodString, "many">>>;
+					$workflow: z.ZodOptional<z.ZodString>;
+					$result: z.ZodOptional<z.ZodString>;
+					$source: z.ZodOptional<z.ZodString>;
+					$action: z.ZodOptional<z.ZodString>;
+				}, "strip", z.ZodTypeAny, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>>;
+			}, "strip", z.ZodTypeAny, {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			}, {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			}>>;
+			$business: z.ZodOptional<z.ZodString>;
+			__test: z.ZodOptional<z.ZodBoolean>;
+			__testMetadata: z.ZodOptional<z.ZodObject<{
+				userPhone: z.ZodString;
+				userName: z.ZodString;
+				userEmail: z.ZodOptional<z.ZodString>;
+				twilioPhone: z.ZodOptional<z.ZodString>;
+				scout9Email: z.ZodOptional<z.ZodString>;
+				generationLimit: z.ZodOptional<z.ZodNumber>;
+			}, "strip", z.ZodTypeAny, {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			}, {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			}>>;
+			forwardedResponse: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				observedAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				source: z.ZodEnum<["forwarded_sms", "web_chat"]>;
+				$message: z.ZodString;
+				proof: z.ZodOptional<z.ZodObject<{
+					schemaVersion: z.ZodLiteral<1>;
+					actor: z.ZodObject<{
+						kind: z.ZodLiteral<"auth_user">;
+						$authUser: z.ZodString;
+						source: z.ZodLiteral<"authenticated_web_callable">;
+					}, "strip", z.ZodTypeAny, {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					}, {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					}>;
+					status: z.ZodLiteral<"recorded">;
+					handoffAt: z.ZodUnion<[z.ZodString, z.ZodObject<{
+						_seconds: z.ZodNumber;
+						_nanoseconds: z.ZodNumber;
+					}, "strip", z.ZodTypeAny, {
+						_seconds: number;
+						_nanoseconds: number;
+					}, {
+						_seconds: number;
+						_nanoseconds: number;
+					}>, z.ZodObject<{
+						seconds: z.ZodNumber;
+						nanoseconds: z.ZodNumber;
+					}, "strip", z.ZodTypeAny, {
+						seconds: number;
+						nanoseconds: number;
+					}, {
+						seconds: number;
+						nanoseconds: number;
+					}>]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				}, {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				}>>;
+			}, "strip", z.ZodTypeAny, {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			}, {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			}>, z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>]>>;
+			overrideOnCreated: z.ZodOptional<z.ZodBoolean>;
+			customerEmail: z.ZodOptional<z.ZodString>;
+			customerName: z.ZodOptional<z.ZodString>;
+			customerPhone: z.ZodOptional<z.ZodString>;
+			customerPhoto: z.ZodOptional<z.ZodString>;
+			userEmail: z.ZodOptional<z.ZodString>;
+			userName: z.ZodOptional<z.ZodString>;
+			userPhone: z.ZodOptional<z.ZodString>;
+			userPhoto: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -16670,31 +29955,114 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		}, {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -16708,17 +30076,99 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		}>;
 		context: z.ZodAny;
 		message: z.ZodObject<{
-			id: z.ZodString;
-			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
-			content: z.ZodString;
 			time: z.ZodString;
+			id: z.ZodString;
 			name: z.ZodOptional<z.ZodString>;
+			content: z.ZodString;
+			role: z.ZodEnum<["agent", "customer", "system", "tool"]>;
 			context: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			entities: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				text: z.ZodOptional<z.ZodString>;
 				start: z.ZodNumber;
@@ -16741,13 +30191,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}>, "many">>;
+			scheduled: z.ZodOptional<z.ZodString>;
+			delayInSeconds: z.ZodOptional<z.ZodNumber>;
 			contentGenerated: z.ZodOptional<z.ZodString>;
 			contentTransformed: z.ZodOptional<z.ZodString>;
 			ignoreTransform: z.ZodOptional<z.ZodBoolean>;
 			intent: z.ZodOptional<z.ZodString>;
 			intentScore: z.ZodOptional<z.ZodNumber>;
 			mediaUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-			scheduled: z.ZodOptional<z.ZodString>;
 			tool_calls: z.ZodOptional<z.ZodArray<z.ZodObject<{
 				id: z.ZodString;
 				type: z.ZodString;
@@ -16777,6 +30228,654 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}>, "many">>;
 			tool_call_id: z.ZodOptional<z.ZodString>;
+			$workflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			workflowResults: z.ZodOptional<z.ZodObject<{
+				$user: z.ZodString;
+				observations: z.ZodArray<z.ZodDiscriminatedUnion<"kind", [z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"context">;
+				}, "strip", z.ZodTypeAny, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>, z.ZodObject<{
+					$workflow: z.ZodString;
+					businessKey: z.ZodString;
+					measurements: z.ZodArray<z.ZodObject<{
+						$result: z.ZodString;
+						$source: z.ZodString;
+						$entity: z.ZodString;
+						$field: z.ZodString;
+						label: z.ZodString;
+						desiredDirection: z.ZodOptional<z.ZodEnum<["higher", "lower", "neutral"]>>;
+						value: z.ZodNumber;
+						unit: z.ZodString;
+						currency: z.ZodNullable<z.ZodString>;
+						aggregation: z.ZodEnum<["sum", "count", "min", "max", "average", "latest"]>;
+					}, "strip", z.ZodTypeAny, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}, {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}>, "many">;
+					kind: z.ZodLiteral<"action">;
+					action: z.ZodObject<{
+						$action: z.ZodString;
+						toolCallId: z.ZodString;
+						observedAt: z.ZodString;
+						$inputMessage: z.ZodString;
+						ingress: z.ZodEnum<["auto", "manual"]>;
+					}, "strip", z.ZodTypeAny, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}, {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					}>;
+				}, "strip", z.ZodTypeAny, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}, {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				}>]>, "many">;
+			}, "strip", z.ZodTypeAny, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}, {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			}>>;
+			channelProps: z.ZodOptional<z.ZodObject<{
+				platformMessageId: z.ZodOptional<z.ZodString>;
+				globalMessageId: z.ZodOptional<z.ZodString>;
+				smsMessageSid: z.ZodOptional<z.ZodString>;
+				from: z.ZodOptional<z.ZodString>;
+				to: z.ZodOptional<z.ZodString>;
+			}, "strip", z.ZodTypeAny, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}, {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			}>>;
+			contentEdited: z.ZodOptional<z.ZodString>;
+			contentEditedContext: z.ZodOptional<z.ZodString>;
+			contentEditedInsertWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedPriorTasks: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedRemoveWorkflowActions: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+			contentEditedTask: z.ZodOptional<z.ZodString>;
+			contentEditedTaskLastUpdate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>;
+			contextLoaded: z.ZodOptional<z.ZodNullable<z.ZodUnion<[z.ZodString, z.ZodObject<{
+				_seconds: z.ZodNumber;
+				_nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				_seconds: number;
+				_nanoseconds: number;
+			}, {
+				_seconds: number;
+				_nanoseconds: number;
+			}>, z.ZodObject<{
+				seconds: z.ZodNumber;
+				nanoseconds: z.ZodNumber;
+			}, "strip", z.ZodTypeAny, {
+				seconds: number;
+				nanoseconds: number;
+			}, {
+				seconds: number;
+				nanoseconds: number;
+			}>]>>>;
+			generated: z.ZodOptional<z.ZodUnion<[z.ZodBoolean, z.ZodLiteral<"static">]>>;
+			ignoreProcess: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+			receipt: z.ZodOptional<z.ZodUnion<[z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				channel: z.ZodDiscriminatedUnion<"value", [z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					value: z.ZodLiteral<"sms_phone">;
+				}, "strip", z.ZodTypeAny, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					value: "web";
+				}, {
+					value: "web";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"gmail">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "gmail";
+					status: "received" | "sent";
+				}, {
+					value: "gmail";
+					status: "received" | "sent";
+				}>, z.ZodObject<{
+					value: z.ZodLiteral<"sendgrid">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}, {
+					value: "sendgrid";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>, z.ZodObject<{
+				time: z.ZodUnion<[z.ZodString, z.ZodObject<{
+					_seconds: z.ZodNumber;
+					_nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					_seconds: number;
+					_nanoseconds: number;
+				}, {
+					_seconds: number;
+					_nanoseconds: number;
+				}>, z.ZodObject<{
+					seconds: z.ZodNumber;
+					nanoseconds: z.ZodNumber;
+				}, "strip", z.ZodTypeAny, {
+					seconds: number;
+					nanoseconds: number;
+				}, {
+					seconds: number;
+					nanoseconds: number;
+				}>]>;
+				error: z.ZodOptional<z.ZodString>;
+				errorCode: z.ZodOptional<z.ZodString>;
+				$user: z.ZodOptional<z.ZodString>;
+				contextApplied: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+				providerMessageKey: z.ZodOptional<z.ZodString>;
+				deliveryStatus: z.ZodOptional<z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>>;
+				metricsDeliveryScope: z.ZodOptional<z.ZodObject<{
+					schema_version: z.ZodLiteral<1>;
+					user_id: z.ZodString;
+					provider_message_key: z.ZodString;
+					status: z.ZodEnum<["queued", "sending", "sent", "failed", "delivered", "undelivered", "accepted", "scheduled", "read", "partially_delivered", "canceled"]>;
+				}, "strip", z.ZodTypeAny, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}, {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				}>>;
+				environment: z.ZodUnion<[z.ZodObject<{
+					status: z.ZodString;
+					from: z.ZodOptional<z.ZodString>;
+					sid: z.ZodString;
+					to: z.ZodOptional<z.ZodString>;
+					type: z.ZodLiteral<"phone">;
+				}, "strip", z.ZodTypeAny, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}, {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"web">;
+				}, "strip", z.ZodTypeAny, {
+					type: "web";
+				}, {
+					type: "web";
+				}>, z.ZodObject<{
+					type: z.ZodLiteral<"email">;
+					status: z.ZodEnum<["sent", "received"]>;
+				}, "strip", z.ZodTypeAny, {
+					type: "email";
+					status: "received" | "sent";
+				}, {
+					type: "email";
+					status: "received" | "sent";
+				}>]>;
+			}, "strip", z.ZodTypeAny, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}, {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			}>]>>;
+			replyTo: z.ZodOptional<z.ZodString>;
 		}, "strip", z.ZodTypeAny, {
 			time: string;
 			id: string;
@@ -16784,7 +30883,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -16793,13 +30891,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -16809,6 +30908,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}, {
 			time: string;
 			id: string;
@@ -16816,7 +31069,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -16825,13 +31077,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -16841,6 +31094,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}>;
 		agent: z.ZodObject<Omit<{
 			inactive: z.ZodOptional<z.ZodBoolean>;
@@ -17141,7 +31548,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -17150,13 +31556,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17166,6 +31573,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		};
 		agent: {
 			id: string;
@@ -17219,7 +31780,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -17228,13 +31788,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17244,31 +31805,185 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}[];
 		conversation: {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectOutputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -17282,7 +31997,90 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		};
 		stagnationCount: number;
 		context?: any;
@@ -17295,7 +32093,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -17304,13 +32101,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17320,6 +32118,160 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		};
 		agent: {
 			id: string;
@@ -17373,7 +32325,6 @@ declare module '@scout9/app/schemas' {
 			role: "agent" | "customer" | "system" | "tool";
 			name?: string | undefined;
 			context?: Record<string, any> | undefined;
-			delayInSeconds?: number | undefined;
 			entities?: {
 				type: string;
 				end: number;
@@ -17382,13 +32333,14 @@ declare module '@scout9/app/schemas' {
 				option?: string | undefined;
 				subType?: string | undefined;
 			}[] | undefined;
+			scheduled?: string | undefined;
+			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
 			ignoreTransform?: boolean | undefined;
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17398,31 +32350,185 @@ declare module '@scout9/app/schemas' {
 				id: string;
 			}[] | undefined;
 			tool_call_id?: string | undefined;
+			$workflowActions?: string[] | undefined;
+			workflowResults?: {
+				$user: string;
+				observations: ({
+					kind: "context";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				} | {
+					action: {
+						observedAt: string;
+						$action: string;
+						toolCallId: string;
+						$inputMessage: string;
+						ingress: "auto" | "manual";
+					};
+					kind: "action";
+					$workflow: string;
+					businessKey: string;
+					measurements: {
+						value: number;
+						label: string;
+						currency: string | null;
+						unit: string;
+						$result: string;
+						$source: string;
+						$entity: string;
+						$field: string;
+						aggregation: "max" | "min" | "sum" | "count" | "average" | "latest";
+						desiredDirection?: "lower" | "higher" | "neutral" | undefined;
+					}[];
+				})[];
+			} | undefined;
+			channelProps?: {
+				platformMessageId?: string | undefined;
+				globalMessageId?: string | undefined;
+				smsMessageSid?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			} | undefined;
+			contentEdited?: string | undefined;
+			contentEditedContext?: string | undefined;
+			contentEditedInsertWorkflowActions?: string[] | undefined;
+			contentEditedPriorTasks?: string[] | undefined;
+			contentEditedRemoveWorkflowActions?: string[] | undefined;
+			contentEditedTask?: string | undefined;
+			contentEditedTaskLastUpdate?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | undefined;
+			contextLoaded?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | null | undefined;
+			generated?: boolean | "static" | undefined;
+			ignoreProcess?: boolean | null | undefined;
+			receipt?: {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				channel: {
+					value: "sms_phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					value: "web";
+				} | {
+					value: "gmail";
+					status: "received" | "sent";
+				} | {
+					value: "sendgrid";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | {
+				time: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				environment: {
+					type: "phone";
+					status: string;
+					sid: string;
+					from?: string | undefined;
+					to?: string | undefined;
+				} | {
+					type: "web";
+				} | {
+					type: "email";
+					status: "received" | "sent";
+				};
+				error?: string | undefined;
+				errorCode?: string | undefined;
+				$user?: string | undefined;
+				contextApplied?: string[] | undefined;
+				providerMessageKey?: string | undefined;
+				deliveryStatus?: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered" | undefined;
+				metricsDeliveryScope?: {
+					status: "failed" | "canceled" | "read" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "accepted" | "scheduled" | "partially_delivered";
+					schema_version: 1;
+					user_id: string;
+					provider_message_key: string;
+				} | undefined;
+			} | undefined;
+			replyTo?: string | undefined;
 		}[];
 		conversation: {
 			channel: "android" | "web" | "demo_phone_test" | "sms_phone" | "outlook" | "gmail" | "iphone" | "teams" | "discord" | "whatsapp";
+			$id: string;
 			$agent: string;
 			$customer: string;
-			$id?: string | undefined;
+			metadata?: Record<string, any> | undefined;
+			read?: string | undefined;
+			forwarded?: string | null | undefined;
+			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			channelProps?: {
+				subject?: string | undefined;
+				platformEmailThreadId?: string | undefined;
+				smsMessageSid?: string | undefined;
+			} | undefined;
+			intent?: string | null | undefined;
+			intentScore?: number | null | undefined;
 			initialContexts?: string[] | undefined;
-			channelProps?: z.objectInputType<{
-				subject: z.ZodOptional<z.ZodString>;
-				platformEmailThreadId: z.ZodOptional<z.ZodString>;
-				smsMessageSid: z.ZodOptional<z.ZodString>;
-				channelResolutionPath: z.ZodOptional<z.ZodEnum<["twilio_production", "twilio_legacy_pmt", "twilio_free_bridge"]>>;
-			}, z.ZodAny, "strip"> | undefined;
 			locked?: boolean | null | undefined;
 			lockCode?: "workflow_stagnation" | "max_lock_attempts" | "runtime_error" | "manual_mode" | "policy_block" | undefined;
 			lockedReason?: string | null | undefined;
 			lockAttempts?: number | null | undefined;
 			forwardedTo?: string | null | undefined;
-			forwarded?: string | null | undefined;
 			forwardNote?: string | null | undefined;
 			initiated?: string | undefined;
-			intent?: string | null | undefined;
-			intentScore?: number | null | undefined;
-			read?: string | undefined;
-			metadata?: Record<string, any> | undefined;
 			anticipate?: {
 				type: "literal" | "context" | "did";
 				slots: Record<string, any[]>;
@@ -17436,7 +32542,90 @@ declare module '@scout9/app/schemas' {
 				path: string;
 				entity: string;
 			} | undefined;
-			ingress?: "auto" | "manual" | "app" | "webhook" | undefined;
+			$workflow?: string | undefined;
+			workflow?: {
+				value: number;
+				complete: boolean;
+				items: Record<string, {
+					content: string;
+					order: number;
+					complete: boolean;
+					applicable?: boolean | undefined;
+					requires?: {
+						condition: string;
+						name?: string | null | undefined;
+					}[] | null | undefined;
+					tasks?: string[] | null | undefined;
+					$workflow?: string | undefined;
+					$result?: string | undefined;
+					$source?: string | undefined;
+					$action?: string | undefined;
+				}>;
+			} | undefined;
+			$business?: string | undefined;
+			__test?: boolean | undefined;
+			__testMetadata?: {
+				userPhone: string;
+				userName: string;
+				userEmail?: string | undefined;
+				twilioPhone?: string | undefined;
+				scout9Email?: string | undefined;
+				generationLimit?: number | undefined;
+			} | undefined;
+			forwardedResponse?: string | {
+				_seconds: number;
+				_nanoseconds: number;
+			} | {
+				seconds: number;
+				nanoseconds: number;
+			} | {
+				source: "forwarded_sms" | "web_chat";
+				observedAt: (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				}) & (string | {
+					_seconds: number;
+					_nanoseconds: number;
+				} | {
+					seconds: number;
+					nanoseconds: number;
+				} | undefined);
+				$message: string;
+				proof?: {
+					status: "recorded";
+					schemaVersion: 1;
+					actor: {
+						source: "authenticated_web_callable";
+						kind: "auth_user";
+						$authUser: string;
+					};
+					handoffAt: (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					}) & (string | {
+						_seconds: number;
+						_nanoseconds: number;
+					} | {
+						seconds: number;
+						nanoseconds: number;
+					} | undefined);
+				} | undefined;
+			} | undefined;
+			overrideOnCreated?: boolean | undefined;
+			customerEmail?: string | undefined;
+			customerName?: string | undefined;
+			customerPhone?: string | undefined;
+			customerPhoto?: string | undefined;
+			userEmail?: string | undefined;
+			userName?: string | undefined;
+			userPhone?: string | undefined;
+			userPhoto?: string | undefined;
 		};
 		stagnationCount: number;
 		context?: any;
@@ -17512,6 +32701,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -17519,7 +32709,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17533,6 +32722,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -17540,7 +32730,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -17941,6 +33130,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -17948,7 +33138,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -17962,6 +33151,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -17969,7 +33159,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18091,6 +33280,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18098,7 +33288,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18176,6 +33365,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18183,7 +33373,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18412,6 +33601,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18419,7 +33609,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18433,6 +33622,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18440,7 +33630,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18562,6 +33751,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18569,7 +33759,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18647,6 +33836,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18654,7 +33844,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18735,6 +33924,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18742,7 +33932,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18821,6 +34010,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18828,7 +34018,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18909,6 +34098,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -18916,7 +34106,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -18995,6 +34184,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -19002,7 +34192,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -19104,6 +34293,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -19111,7 +34301,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -19125,6 +34314,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -19132,7 +34322,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -19340,6 +34529,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -19347,7 +34537,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -19426,6 +34615,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -19433,7 +34623,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -19541,6 +34730,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -19548,7 +34738,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -19671,6 +34860,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -19678,7 +34868,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -19757,6 +34946,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -19764,7 +34954,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -19801,6 +34990,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -19808,7 +34998,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -19898,6 +35087,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -19905,7 +35095,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -20028,6 +35217,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20035,7 +35225,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -20114,6 +35303,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20121,7 +35311,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -20158,6 +35347,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -20165,7 +35355,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -20321,6 +35510,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -20328,7 +35518,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -20342,6 +35531,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -20349,7 +35539,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -20750,6 +35939,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20757,7 +35947,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -20771,6 +35960,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20778,7 +35968,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -20900,6 +36089,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20907,7 +36097,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -20985,6 +36174,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -20992,7 +36182,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21221,6 +36410,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21228,7 +36418,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21242,6 +36431,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21249,7 +36439,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21371,6 +36560,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21378,7 +36568,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21456,6 +36645,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21463,7 +36653,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21544,6 +36733,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21551,7 +36741,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21630,6 +36819,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21637,7 +36827,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21718,6 +36907,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21725,7 +36915,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21804,6 +36993,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -21811,7 +37001,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -21913,6 +37102,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -21920,7 +37110,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -21934,6 +37123,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -21941,7 +37131,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -22149,6 +37338,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -22156,7 +37346,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -22235,6 +37424,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -22242,7 +37432,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -22350,6 +37539,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -22357,7 +37547,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -22480,6 +37669,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -22487,7 +37677,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -22566,6 +37755,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -22573,7 +37763,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -22610,6 +37799,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -22617,7 +37807,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -22707,6 +37896,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -22714,7 +37904,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -22837,6 +38026,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -22844,7 +38034,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -22923,6 +38112,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -22930,7 +38120,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -22967,6 +38156,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -22974,7 +38164,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -23130,6 +38319,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -23137,7 +38327,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -23151,6 +38340,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -23158,7 +38348,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -23559,6 +38748,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -23566,7 +38756,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -23580,6 +38769,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -23587,7 +38777,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -23709,6 +38898,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -23716,7 +38906,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -23794,6 +38983,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -23801,7 +38991,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24030,6 +39219,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24037,7 +39227,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24051,6 +39240,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24058,7 +39248,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24180,6 +39369,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24187,7 +39377,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24265,6 +39454,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24272,7 +39462,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24353,6 +39542,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24360,7 +39550,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24439,6 +39628,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24446,7 +39636,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24527,6 +39716,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24534,7 +39724,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24613,6 +39802,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -24620,7 +39810,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -24722,6 +39911,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -24729,7 +39919,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -24743,6 +39932,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -24750,7 +39940,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -24958,6 +40147,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -24965,7 +40155,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -25044,6 +40233,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -25051,7 +40241,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -25159,6 +40348,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -25166,7 +40356,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -25289,6 +40478,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -25296,7 +40486,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -25375,6 +40564,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -25382,7 +40572,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -25419,6 +40608,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -25426,7 +40616,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -25516,6 +40705,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -25523,7 +40713,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -25646,6 +40835,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -25653,7 +40843,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -25732,6 +40921,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -25739,7 +40929,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -25776,6 +40965,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -25783,7 +40973,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -25939,6 +41128,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -25946,7 +41136,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -25960,6 +41149,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -25967,7 +41157,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -26368,6 +41557,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26375,7 +41565,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26389,6 +41578,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26396,7 +41586,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26518,6 +41707,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26525,7 +41715,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26603,6 +41792,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26610,7 +41800,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26839,6 +42028,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26846,7 +42036,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26860,6 +42049,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26867,7 +42057,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -26989,6 +42178,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -26996,7 +42186,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27074,6 +42263,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -27081,7 +42271,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27162,6 +42351,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -27169,7 +42359,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27248,6 +42437,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -27255,7 +42445,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27336,6 +42525,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -27343,7 +42533,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27422,6 +42611,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -27429,7 +42619,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -27531,6 +42720,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -27538,7 +42728,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -27552,6 +42741,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -27559,7 +42749,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -27767,6 +42956,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -27774,7 +42964,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -27853,6 +43042,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -27860,7 +43050,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -27968,6 +43157,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -27975,7 +43165,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -28098,6 +43287,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -28105,7 +43295,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -28184,6 +43373,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -28191,7 +43381,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -28228,6 +43417,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -28235,7 +43425,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;
@@ -28325,6 +43514,7 @@ declare module '@scout9/app/schemas' {
 			name?: string | undefined;
 			content?: string | undefined;
 			context?: Record<string, any> | undefined;
+			scheduled?: string | undefined;
 			delayInSeconds?: number | undefined;
 			contentGenerated?: string | undefined;
 			contentTransformed?: string | undefined;
@@ -28332,7 +43522,6 @@ declare module '@scout9/app/schemas' {
 			intent?: string | undefined;
 			intentScore?: number | undefined;
 			mediaUrls?: string[] | undefined;
-			scheduled?: string | undefined;
 			tool_calls?: {
 				function: {
 					name: string;
@@ -28455,6 +43644,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -28462,7 +43652,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -28541,6 +43730,7 @@ declare module '@scout9/app/schemas' {
 					name?: string | undefined;
 					content?: string | undefined;
 					context?: Record<string, any> | undefined;
+					scheduled?: string | undefined;
 					delayInSeconds?: number | undefined;
 					contentGenerated?: string | undefined;
 					contentTransformed?: string | undefined;
@@ -28548,7 +43738,6 @@ declare module '@scout9/app/schemas' {
 					intent?: string | undefined;
 					intentScore?: number | undefined;
 					mediaUrls?: string[] | undefined;
-					scheduled?: string | undefined;
 					tool_calls?: {
 						function: {
 							name: string;
@@ -28585,6 +43774,7 @@ declare module '@scout9/app/schemas' {
 				name?: string | undefined;
 				content?: string | undefined;
 				context?: Record<string, any> | undefined;
+				scheduled?: string | undefined;
 				delayInSeconds?: number | undefined;
 				contentGenerated?: string | undefined;
 				contentTransformed?: string | undefined;
@@ -28592,7 +43782,6 @@ declare module '@scout9/app/schemas' {
 				intent?: string | undefined;
 				intentScore?: number | undefined;
 				mediaUrls?: string[] | undefined;
-				scheduled?: string | undefined;
 				tool_calls?: {
 					function: {
 						name: string;

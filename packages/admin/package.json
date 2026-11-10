@@ -1,6 +1,6 @@
 {
   "name": "@scout9/admin",
-  "version": "1.0.0-alpha.0.0.71",
+  "version": "1.0.0-alpha.0.0.74",
   "description": "",
   "main": "./build/index.js",
   "types": "./build/index.d.ts",
@@ -27,7 +27,8 @@
     "John Dusto <john@scout9.com>"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "tag": "latest"
   },
   "tags": [
     "scout9",

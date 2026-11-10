@@ -6,6 +6,7 @@ export * from './entity.js';
 export * from './platform.js';
 export * from './macros.js';
 export * from './message.js';
+export * from './private-state.js';
 export * from './users.js';
 export * from './workflow.js';
 

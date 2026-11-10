@@ -13,7 +13,7 @@ import { platformApi } from './data.js';
 import { syncData } from './sync.js';
 import ProjectFiles from '../utils/project.js';
 import { projectTemplates } from '../utils/project-templates.js';
-import { WorkflowEventSchema } from '../runtime/index.js';
+import { WorkflowEventSchema, toPublicWorkflowEvent } from '../runtime/index.js';
 import { logUserValidationError } from '../report.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -306,7 +306,7 @@ export async function run(event, {eventSource} = {}) {
     apiKey: process.env.SCOUT9_API_KEY
   });
   const scout9 = new Scout9Api(configuration);
-  const response = await scout9.runPlatform(event)
+  const response = await scout9.runPlatform(toPublicWorkflowEvent(result.data))
     .catch((err) => {
       err.message = `Error running platform: ${err.message}`;
       throw err;

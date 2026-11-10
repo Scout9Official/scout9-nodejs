@@ -1,5 +1,7 @@
 import { jest } from "@jest/globals";
 import { Spirits } from "../../src/testing-tools/spirits.js";
+import { WorkflowEventSchema } from '../../src/schemas.js';
+import { workflowConversation } from '../fixtures/conversation-workflow.js';
 
 // -------------------- Utilities --------------------
 
@@ -20,8 +22,10 @@ function baseInput(overrides = {}) {
   const idGenerator = makeIdGen();
 
   const conversation = {
-    id: "conv_1",
+    $id: "conv_1",
     $agent: "persona_1",
+    $customer: "cust_1",
+    channel: "web",
     locked: false,
     lockAttempts: 0,
     lockedReason: "",
@@ -33,7 +37,7 @@ function baseInput(overrides = {}) {
     personas: [{ id: "persona_1", name: "Test Persona" }],
   };
 
-  const customer = { id: "cust_1" };
+  const customer = { id: "cust_1", name: "Test Customer" };
 
   const initialCustomerMessage = {
     id: "msg_customer_1",
@@ -83,6 +87,37 @@ function baseInput(overrides = {}) {
     ...overrides,
   };
 }
+
+test('Spirits callbacks and event serialization retain Workflow state through unrelated patches', async () => {
+  for (const applicable of [false, true, undefined]) {
+    const conversation = workflowConversation();
+    if (applicable === undefined) delete conversation.workflow.items.conditional.applicable;
+    else conversation.workflow.items.conditional.applicable = applicable;
+    const seenEvents = [];
+    const base = baseInput({
+      conversation,
+      workflow: async (event) => {
+        seenEvents.push(WorkflowEventSchema.parse(event));
+        return [{ instructions: 'Synthetic instruction' }];
+      }
+    });
+    // Exercise the optional default logger as well as the typed callback API.
+    delete base.progress;
+    const { input, acc } = withStateCallbacks(base);
+    const patches = [];
+    const callback = input.onUpdateConversation;
+    input.onUpdateConversation = (patch) => { patches.push(patch); callback(patch); };
+    const event = await Spirits.customer(input);
+    expect(patches.length).toBeGreaterThan(0);
+    expect(patches.some(patch => 'intent' in patch)).toBe(true);
+    expect(event.conversation.after.workflow).toEqual(conversation.workflow);
+    expect(seenEvents[0].conversation.workflow).toEqual(conversation.workflow);
+    expect(JSON.parse(JSON.stringify(acc.state.conversation)).workflow).toEqual(conversation.workflow);
+    expect(acc.state.conversation.workflow.value).toBe(0.5);
+    expect(acc.state.conversation.workflow.items.legacy).not.toHaveProperty('applicable');
+    expectCallbackStateMatchesEvent(acc, event);
+  }
+});
 
 /**
  * Stable projection for assertions (ignore ids/times/etc).

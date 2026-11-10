@@ -3,8 +3,8 @@
 import { z } from 'zod';
 import { zId } from './utils.js';
 import { AgentConfigurationSchema, CustomerSchema } from './users.js';
-import { MessageSchema } from './message.js';
-import { ConversationContext, ConversationSchema } from './conversation.js';
+import { MessageSchema, RuntimeMessageSchema } from './message.js';
+import { ConversationContext, ConversationSchema, RuntimeConversationSchema } from './conversation.js';
 
 
 export const ForwardSchema = z.union([
@@ -125,10 +125,10 @@ export const IntentWorkflowEventSchema = z.object({
 });
 
 export const WorkflowEventSchema = z.object({
-  messages: z.array(MessageSchema),
-  conversation: ConversationSchema,
+  messages: z.array(RuntimeMessageSchema),
+  conversation: RuntimeConversationSchema,
   context: z.any(),
-  message: MessageSchema,
+  message: RuntimeMessageSchema,
   agent: AgentConfigurationSchema.omit({
     transcripts: true,
     audios: true,
@@ -143,6 +143,16 @@ export const WorkflowEventSchema = z.object({
   stagnationCount: z.number(),
   note: z.string({description: 'Any developer notes to provide'}).optional()
 });
+
+/** Public REST event projection; internal Workflow entry points use WorkflowEventSchema. */
+export const PublicWorkflowEventSchema = WorkflowEventSchema.extend({
+  conversation: ConversationSchema,
+  messages: z.array(MessageSchema),
+  message: MessageSchema
+});
+
+/** @param {unknown} event */
+export const toPublicWorkflowEvent = event => PublicWorkflowEventSchema.parse(event);
 
 export const DirectMessageSchema = MessageSchema.partial().omit({id: true, entities: true, time: true, role: true});
 

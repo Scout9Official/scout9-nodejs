@@ -8,6 +8,8 @@ import {
   addCompletionUsage,
   addCompletionUsageFromPayload,
 } from "./utils.js";
+import { RuntimeConversationSchema, RuntimeMessageSchema,
+  toPublicConversation, toPublicMessage } from '../runtime/schemas/index.js';
 
 /**
  * @typedef {Object} Document
@@ -25,35 +27,34 @@ import {
 /**
  * @typedef {Object} ConversationData
  * @property {import('@scout9/app').Scout9ProjectBuildConfig} config - used to define generation and extract persona metadata
- * @property {import('@scout9/app').Conversation} conversation
- * @property {Array<import('@scout9/admin').Message>} messages
- * @property {import('@scout9/admin').Message} message - the message sent by the customer (should exist in messages)
+ * @property {import('@scout9/app').RuntimeConversation} conversation
+ * @property {Array<import('@scout9/app').RuntimeMessage>} messages
+ * @property {import('@scout9/app').RuntimeMessage} message - the message sent by the customer (should exist in messages)
  * @property {import('@scout9/app').Customer} customer
- * @property {import('@scout9/app').ConversationProgress} progress - progress checklist for manual/auto ingress workflows
  * @property {any} context - event context
  */
 
 /**
  * @typedef {Object} ParseOutput
- * @property {Array<import('@scout9/admin').Message>} messages
- * @property {import('@scout9/app').Conversation} conversation
- * @property {import('@scout9/admin').Message} message
+ * @property {Array<import('@scout9/app').RuntimeMessage>} messages
+ * @property {import('@scout9/app').RuntimeConversation} conversation
+ * @property {import('@scout9/app').RuntimeMessage} message
  * @property {any} context
  */
 
 /**
  * @typedef {Object} WorkflowOutput
  * @property {Array<import('@scout9/app').WorkflowResponseSlot>} slots
- * @property {Array<import('@scout9/admin').Message>} messages
- * @property {import('@scout9/app').Conversation} conversation
+ * @property {Array<import('@scout9/app').RuntimeMessage>} messages
+ * @property {import('@scout9/app').RuntimeConversation} conversation
  * @property {any} context
  */
 
 /**
  * @typedef {Object} GenerateOutput
  * @property {import('@scout9/admin').GenerateResponse | undefined} generate
- * @property {Array<import('@scout9/admin').Message>} messages
- * @property {import('@scout9/app').Conversation} conversation
+ * @property {Array<import('@scout9/app').RuntimeMessage>} messages
+ * @property {import('@scout9/app').RuntimeConversation} conversation
  * @property {any} context
  */
 
@@ -66,7 +67,7 @@ import {
 
 /**
  * @callback ContextualizerFun
- * @param {Pick<import('@scout9/admin').ContextualizerRequest>} args - message to send
+ * @param {import('@scout9/admin').ContextualizerRequest} args - public conversation and messages
  * @returns {Promise<import('@scout9/admin').ContextualizerResponse>}
  */
 
@@ -90,7 +91,7 @@ import {
 
 /**
  * @callback IdGeneratorFun
- * @param {import('@scout9/admin').Message['role']} prefix
+ * @param {import('@scout9/app').RuntimeMessage['role']} prefix
  * @returns {string}
  */
 
@@ -108,14 +109,14 @@ import {
  * @property {(context: any) => void} [onSetContext]
  * @property {(contextPatch: any) => void} [onUpdateContext]
  *
- * @property {(conversation: import('@scout9/app').Conversation) => void} [onSetConversation]
- * @property {(conversationPatch: Partial<import('@scout9/app').Conversation>) => void} [onUpdateConversation]
+ * @property {(conversation: import('@scout9/app').RuntimeConversation) => void} [onSetConversation]
+ * @property {(conversationPatch: import('@scout9/app').RuntimeConversationPatch) => void} [onUpdateConversation]
  *
  * // MUST match ConversationRunnerState.chunkMessage input shape
  * @property {(args: { text: string; conversationId: string; source?: string; mode?: 'generation' | 'transformation' }) => void} [onChunkMessage]
  *
- * @property {(message: import('@scout9/admin').Message) => void} [onAddMessage]
- * @property {(messagePatch: Partial<import('@scout9/admin').Message> & { id: string }) => void} [onUpdateMessage]
+ * @property {(message: import('@scout9/app').RuntimeMessage) => void} [onAddMessage]
+ * @property {(messagePatch: import('@scout9/app').RuntimeMessagePatch) => void} [onUpdateMessage]
  * @property {(messageId: string) => void} [onDeleteMessage]
  */
 
@@ -128,7 +129,7 @@ import {
  * @property {GenerateFun} generator
  * @property {TransformerFun} transformer
  * @property {IdGeneratorFun} idGenerator
- * @property {StatusCallback | undefined} [progress]
+ * @property {StatusCallback} [progress] - optional logging callback, not stored checklist state
  * @property {CustomerSpiritStateCallbacks['onSetContext']} [onSetContext]
  * @property {CustomerSpiritStateCallbacks['onUpdateContext']} [onUpdateContext]
  * @property {CustomerSpiritStateCallbacks['onSetConversation']} [onSetConversation]
@@ -192,13 +193,13 @@ class SpiritError extends Error {
 
 /**
  * @typedef {Object} ConversationEvent
- * @property {(Change<import('@scout9/app').Conversation> & {
+ * @property {(Change<import('@scout9/app').RuntimeConversation> & {
  *   forwardNote?: string;
  *   forward?: import('@scout9/app').WorkflowResponseSlot['forward'];
  * })} conversation
- * @property {Change<Array<import('@scout9/admin').Message>>} messages
+ * @property {Change<Array<import('@scout9/app').RuntimeMessage>>} messages
  * @property {Change<any>} context
- * @property {Change<import('@scout9/admin').Message>} message
+ * @property {Change<import('@scout9/app').RuntimeMessage>} message
  * @property {Array<import('@scout9/app').Followup>} followup
  * @property {Array<import('@scout9/app').EntityContextUpsert>} entityContextUpsert
  * @property {import('@scout9/admin').TokenUsage} [usage]
@@ -217,6 +218,12 @@ export const Spirits = {
    */
   customer: async function (input, onError = () => {
   }) {
+    // These are full runtime records, not creation inputs or state patches.
+    // Validate before parser/API calls or state callbacks; keep the original
+    // objects so validation does not change the existing shallow-update behavior.
+    RuntimeConversationSchema.parse(input.conversation);
+    RuntimeMessageSchema.array().parse(input.messages);
+    RuntimeMessageSchema.parse(input.message);
     const {
       customer,
       config,
@@ -630,7 +637,9 @@ export const Spirits = {
 
     // 3. Run the contextualizer
     // progress('Running contextualizer', 'info', 'SET_PROCESSING', 'system');
-    const contextualizerResponse = await wrapStep(contextualizer({ conversation, messages }), 'contextualize', 'contextualizing');
+    const contextualizerResponse = await wrapStep(contextualizer({
+      conversation: toPublicConversation(conversation), messages: messages.map(toPublicMessage)
+    }), 'contextualize', 'contextualizing');
     const newContextMessages = Array.isArray(contextualizerResponse)
       ? contextualizerResponse
       : (contextualizerResponse?.messages ?? []);
@@ -914,7 +923,7 @@ export const Spirits = {
       // @TODO this logic is now handled at messagesToTransform's initialization, maybe move back down here
       // if (manualMessage) {
 
-      //   /** @type {import('@scout9/admin').Message} */
+      //   /** @type {import('@scout9/app').RuntimeMessage} */
       //   let manualMessageObj = {
       //     id: idGenerator('persona'),
       //     role: 'agent', // @TODO switch role to persona
@@ -978,7 +987,7 @@ export const Spirits = {
 
           /** @type {import('@scout9/admin').GenerateRequestOneOf1} */
           const generatorInput = {
-            messages,
+            messages: messages.map(toPublicMessage),
             persona,
             context,
             llm: config.llm,
@@ -1118,10 +1127,10 @@ export const Spirits = {
         try {
           const transformResponse = await wrapStep(transformer({
             // message: messagesToTransform,
-            addedMessages: messagesToTransform,
+            addedMessages: messagesToTransform.map(toPublicMessage),
             persona,
             customer: customer.id,
-            messages,
+            messages: messages.map(toPublicMessage),
             context
           }), 'transform');
           hasUsage = addCompletionUsageFromPayload(usage, transformResponse) || hasUsage;
@@ -1134,10 +1143,14 @@ export const Spirits = {
 
               const appendedList = [];
           for (const message of transformedMessages) {
+            // A public transformer echoes only its projection. Retain the
+            // corresponding internal metadata when its Message ID is unchanged.
+            const prior = message.id ? messagesToTransform.find(m => m.id === message.id) : undefined;
             const adjusted = {
               id: idGenerator('agent'),
               role: 'agent',
               time: new Date().toISOString(),
+              ...prior,
               ...message,
             };
 

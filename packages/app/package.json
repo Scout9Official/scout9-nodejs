@@ -1,9 +1,10 @@
 {
   "name": "@scout9/app",
-  "version": "1.0.0-alpha.1.1.3",
+  "version": "1.0.0-alpha.1.1.5",
   "description": "Build and deploy your Scout9 Persona Model workflow",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "tag": "latest"
   },
   "repository": {
     "type": "git",
@@ -15,6 +16,7 @@
     "posttest:generate": "node scripts/test-project-build.js && node scripts/test-project-sync.js",
     "pretest": "node scripts/test-project-build.js",
     "test": "node --experimental-vm-modules ../../node_modules/.bin/jest --detectOpenHandles --forceExit",
+    "test:types": "tsc --noEmit && tsc -p tests/types/tsconfig.json",
     "test:deploy": "node ./src/cli.js deploy",
     "postinstall": "node postinstall.js",
     "prepublishOnly": "npm run build",
@@ -105,7 +107,7 @@
     "zod-validation-error": "^3.4.0"
   },
   "peerDependencies": {
-    "@scout9/admin": ">= 1.0.0-alpha.0.0.60"
+    "@scout9/admin": ">= 1.0.0-alpha.0.0.74"
   },
   "engines": {
     "node": ">=18.13"

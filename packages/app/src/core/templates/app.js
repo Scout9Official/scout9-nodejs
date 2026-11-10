@@ -5,7 +5,7 @@ import bodyParser from 'body-parser';
 import { config as dotenv } from 'dotenv';
 import { Configuration, Scout9Api } from '@scout9/admin';
 import { EventResponse, ProgressLogger } from '@scout9/app';
-import { WorkflowEventSchema, WorkflowResponseSchema, MessageSchema } from '@scout9/app/schemas';
+import { WorkflowEventSchema, WorkflowResponseSchema, MessageSchema, toPublicMessage } from '@scout9/app/schemas';
 import { Spirits } from '@scout9/app/spirits';
 import path, { resolve } from 'node:path';
 import { createServer } from 'node:http';
@@ -648,7 +648,7 @@ if (dev) {
     }
     console.log(`${grey(`${cyan('>')} Determining ${bold(white(persona.firstName))}'s`)} response`);
     const payload = await scout9.generate({
-      messages,
+      messages: messages.map(toPublicMessage),
       persona,
       llm: config.llm,
       pmt: config.pmt
@@ -780,7 +780,10 @@ if (dev) {
           logger.log(`Parsing...`);
           return devParse(_msg, _lng);
         },
+        contextualizer: request => scout9.contextualize(request).then(response => response.data),
+        transformer: request => scout9.transform(request).then(response => response.data),
         workflow: async (workflowEvent) => {
+          workflowEvent = WorkflowEventSchema.parse(workflowEvent);
           // Set the global variables for the workflows/commands to run Scout9 Macros
           globalThis.SCOUT9 = {
             ...workflowEvent,

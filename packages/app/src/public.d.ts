@@ -6,6 +6,9 @@
 
 import { z } from 'zod';
 import { Conversation as ConversationAdmin, Message as MessageAdmin, EntityToken as EntityTokenAdmin } from '@scout9/admin'
+import { ConversationWorkflowStepRequirementSchema, ConversationWorkflowStepSchema,
+    ConversationWorkflowSchema } from './runtime/schemas/conversation.js';
+import { RuntimeConversationPrivateSchema, RuntimeMessagePrivateSchema } from './runtime/schemas/private-state.js';
 
 /**
  * @param {WorkflowEvent} event - every workflow receives an event object
@@ -395,6 +398,22 @@ export type ConversationAnticipate = {
 
 
 export type Conversation = ConversationAdmin;
+export type ConversationCreateRequest = import('@scout9/admin').ConversationCreateRequest;
+export type ConversationUpdateRequest = import('@scout9/admin').ConversationUpdateRequest;
+
+/** Runtime checklist read state; not a REST create/update contract. */
+export type ConversationWorkflowStepRequirement = z.infer<typeof ConversationWorkflowStepRequirementSchema>;
+export type ConversationWorkflowStep = z.infer<typeof ConversationWorkflowStepSchema>;
+export type ConversationWorkflow = z.infer<typeof ConversationWorkflowSchema>;
+
+/** Public scalar-channel transport plus server-owned Workflow event state. */
+export type RuntimeConversation = Conversation & z.infer<typeof RuntimeConversationPrivateSchema> & {
+    $workflow?: string;
+    workflow?: ConversationWorkflow;
+};
+
+/** Patch to the runner's already-selected Conversation. */
+export type RuntimeConversationPatch = Partial<RuntimeConversation>;
 
 export type CustomerValue = boolean | number | string;
 
@@ -627,6 +646,10 @@ export type EntityApi = {
  */
 export type Message = MessageAdmin;
 
+/** Private internal platform state. Retaining receipts never establishes trust. */
+export type RuntimeMessage = Message & z.infer<typeof RuntimeMessagePrivateSchema>;
+export type RuntimeMessagePatch = Partial<RuntimeMessage> & Pick<RuntimeMessage, 'id'>;
+
 export type PersonaConfiguration = AgentConfiguration;
 
 export type Persona = Agent;
@@ -696,10 +719,10 @@ export type Scout9ProjectBuildConfig = Scout9ProjectConfig & {
 };
 
 export type WorkflowEvent = {
-    messages: Message[];
-    conversation: Conversation;
+    messages: RuntimeMessage[];
+    conversation: RuntimeConversation;
     context?: any;
-    message: Message;
+    message: RuntimeMessage;
     agent: Omit<AgentConfiguration, 'transcripts' | 'audios' | 'includedLocations' | 'excludedLocations' | 'model' | 'context' | 'pmt'>;
     customer: Customer;
     intent: IntentWorkflowEvent;

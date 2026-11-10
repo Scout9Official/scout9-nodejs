@@ -1,7 +1,7 @@
 import moment from "moment";
 
 /**
- * @typedef {import("@scout9/admin").Message} Message
+ * @typedef {import("@scout9/app").RuntimeMessage} Message
  */
 
 /**

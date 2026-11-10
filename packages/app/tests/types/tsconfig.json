@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "baseUrl": ".",
+    "paths": { "@scout9/admin": ["../../../admin/src/index.ts"] }
+  },
+  "files": ["../../types/index.d.ts", "conversation.ts"]
+}

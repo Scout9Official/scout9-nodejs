@@ -7,7 +7,7 @@ import { globSync } from 'glob';
 
 import { Spirits } from './spirits.js';
 import { resolve } from 'node:path';
-import { WorkflowResponseSchema } from '../runtime/index.js';
+import { WorkflowEventSchema, WorkflowResponseSchema, toPublicMessage } from '../runtime/index.js';
 
 /**
  * Testing tool kit, used to handle Scout9 operations such as parsing, workflow, and generating responses
@@ -25,12 +25,12 @@ export class Scout9Test {
   persona;
 
   /**
-   * @type {import('@scout9/app').Conversation}
+   * @type {import('@scout9/app').RuntimeConversation}
    */
   conversation;
 
   /**
-   * @type {import('@scout9/app').Message[]}
+   * @type {import('@scout9/app').RuntimeMessage[]}
    */
   messages;
 
@@ -57,7 +57,7 @@ export class Scout9Test {
    * @param {import('@scout9/app').Customer | undefined} [props.customer] - customer to use
    * @param {any | undefined} [props.context] - prior conversation context
    * @param {string | undefined} [props.persona] id to use
-   * @param {import('@scout9/app').Conversation | undefined} [props.conversation] - existing conversation
+   * @param {import('@scout9/app').RuntimeConversation | undefined} [props.conversation] - existing conversation
    * @param {string | undefined} [props.cwd]
    * @param {string | undefined} [props.src]
    * @param {string | undefined} [props.mode]
@@ -204,7 +204,7 @@ export class Scout9Test {
     }
 
     /**
-     * @type {import('@scout9/app').Message}
+     * @type {import('@scout9/app').RuntimeMessage}
      * If we are switching to a command instance, we would want the first message to be system invoke
      */
     const _message = {
@@ -226,12 +226,14 @@ export class Scout9Test {
           entities: detectableEntities
         }).then((_res => _res.data));
       },
+      contextualizer: request => this.#api.contextualize(request).then(response => response.data),
+      transformer: request => this.#api.transform(request).then(response => response.data),
       workflow: async (event) => {
         globalThis.SCOUT9 = {
           ...event,
           $convo: this.conversation.$id ?? 'test_convo'
         };
-        return (this.#command ? this.#command : this.#app)(event)
+        return (this.#command ? this.#command : this.#app)(WorkflowEventSchema.parse(event))
           .then((response) => {
             if ('toJSON' in response) {
               return response.toJSON();
@@ -317,22 +319,22 @@ export class Scout9Test {
     if (event.hasOwnProperty('message')) {
       console.warn(`WARNING: inserting a "event.message" will overwrite your "message" argument`);
     }
-    return this.#app({
+    return this.#app(WorkflowEventSchema.parse({
       ...createMockWorkflowEvent(message),
       ...event
-    });
+    }));
   }
 
   /**
    * Generate a response to the user from the given or registered persona's voice in relation to the current conversation's context.
    * @param {Object} [input] - Generation input, defaults to test registered data such as existing messages, context, and persona information.
    * @param {string} [input.personaId] - Persona ID to use, defaults to test registered persona id.
-   * @param {Partial<import('@scout9/admin').ConversationCreateRequest>} [input.conversation] - Conversation overrides, defaults to test registered conversation data.
-   * @param {import('@scout9/app').Message[]} [input.messages] - Message overrides, defaults to test registered message data.
+   * @param {Partial<import('@scout9/admin').ConversationCreateRequest>} [input.conversation] - Legacy option: only $customer maps to the public generation request; other Conversation fields are not sent.
+   * @param {import('@scout9/app').RuntimeMessage[]} [input.messages] - Message overrides, defaults to test registered message data.
    * @param {any} [input.context] - Context overrides, defaults to test registered context data.
    * @returns {Promise<import('@scout9/admin').GenerateResponse>}
    */
-  async generate({personaId = this.#personaId, conversation = {}, messages = this.messages, context = this.context}) {
+  async generate({personaId = this.#personaId, conversation = {}, messages = this.messages, context = this.context} = {}) {
     if (!this.#api) {
       throw new Error(`Scout9 API is not loaded or found - make sure to run ".load()" before calling ".generate()"`);
     }
@@ -344,14 +346,8 @@ export class Scout9Test {
       throw new Error(`Could not find persona with id: ${personaId}, ensure your project is sync'd by running "scout9 sync"`);
     }
     return this.#api.generate({
-      convo: {
-        $customer: this.customer.id,
-        channel: this.conversation.channel,
-        initialContexts: this.conversation.initialContexts || [],
-        ...conversation,
-        $agent: persona
-      },
-      messages,
+      customerIdOrPhoneOrEmail: conversation.$customer ?? this.customer.id,
+      messages: messages.map(toPublicMessage),
       context,
       persona,
       llm: this.#project.llm,

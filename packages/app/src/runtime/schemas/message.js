@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { zId } from './utils.js';
+import { RuntimeMessagePrivateSchema } from './private-state.js';
 
 export const MessageEntitySchema = z.object({
   text: z.string().optional(),
@@ -24,7 +25,7 @@ export const LlmMessageToolCallSchema = z.object({
  * Follows @scout9/admin Message
  */
 export const MessageSchema = z.object({
-  id: zId("Message ID", { description: "Unique ID for the message" }),
+  id: zId("Message ID", { description: "Required full-record identity derived from the Message document path" }),
   role: z.enum(["agent", "customer", "system", "tool"]),
   content: z.string(),
   time: z.string({ description: "Datetime ISO 8601 timestamp" }),
@@ -93,3 +94,16 @@ export const MessageSchema = z.object({
     })
     .optional(),
 });
+
+/** Private platform state. Mapping preserves data, never confers server authority. */
+export const RuntimeMessageSchema = MessageSchema.extend(RuntimeMessagePrivateSchema.shape);
+
+/** Message callback patches always select their target; other fields are partial. */
+export const RuntimeMessagePatchSchema = RuntimeMessageSchema.partial().extend({
+  id: MessageSchema.shape.id
+});
+
+/** Explicit public REST/model-input projection; private receipts stay internal.
+ * @param {unknown} message
+ */
+export const toPublicMessage = (message) => MessageSchema.parse(message);

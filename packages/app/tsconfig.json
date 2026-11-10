@@ -4,6 +4,8 @@
     "esModuleInterop": true,
     "target": "es6",
     "moduleResolution": "node",
+    "allowJs": true,
+    "checkJs": false,
     "sourceMap": true,
     "outDir": "dist",
     "declaration": true,
@@ -11,6 +13,7 @@
   },
   "lib": [
   ],
+  "include": ["src/**/*", "types/**/*.d.ts", "tests/types/**/*.ts"],
   "ts-node": {
     "files": true
   },

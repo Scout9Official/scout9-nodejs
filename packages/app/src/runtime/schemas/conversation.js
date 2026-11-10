@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zId } from './utils.js';
 import { CommandSchema } from './commands.js';
+import { RuntimeConversationPrivateSchema } from './private-state.js';
 
 export const ConversationContext = z.record(
     z.union([
@@ -28,14 +29,12 @@ export const ConversationAnticipateSchema = z.object({
 export const ConversationChannelPropsSchema = z.object({
     subject: z.string({description: 'Subject line for email-style channels such as Gmail and Outlook'}).optional(),
     platformEmailThreadId: z.string({description: 'Provider thread id used to sync Gmail/Outlook channel messages with this conversation'}).optional(),
-    smsMessageSid: z.string({description: 'Twilio message sid that initiated this conversation'}).optional(),
-    channelResolutionPath: z.enum(['twilio_production', 'twilio_legacy_pmt', 'twilio_free_bridge'], {
-        description: 'Persisted channel-resolution path used for the current conversation'
-    }).optional()
-}).catchall(z.any());
+    smsMessageSid: z.string({description: 'Twilio message sid that initiated this conversation'}).optional()
+});
 
+// Public transport shape. Runtime-owned Workflow state is added separately below.
 export const ConversationSchema = z.object({
-    $id: zId('Conversation ID', {description: 'Conversation unique id'}).optional(),
+    $id: zId('Conversation ID', {description: 'Required full-record identity derived from the Conversation document path'}),
     $agent: zId('Conversation Agent ID', {description: 'The user id assigned to this conversation'}),
     $customer: zId('Conversation Customer ID', {description: 'Customer this conversation is with'}),
     initialContexts: z.array(z.string(), {description: 'Initial contexts to load when starting the conversation'})
@@ -73,3 +72,55 @@ export const ConversationSchema = z.object({
         description: 'Overrides the Persona Model ingress mode for this conversation'
     }).optional()
 });
+
+/** Creation can ask the server to assign identity; this is not a full record. */
+export const ConversationCreateRequestSchema = ConversationSchema.extend({
+    $id: ConversationSchema.shape.$id.optional(),
+    idPrefix: z.string().optional()
+});
+
+/** A public REST update selects its target and may supply only changed fields. */
+export const ConversationUpdateRequestSchema = ConversationSchema.partial().extend({
+    $id: ConversationSchema.shape.$id
+});
+
+export const ConversationWorkflowStepRequirementSchema = z.object({
+    name: z.string().optional().nullable(),
+    condition: z.string()
+});
+
+/** Runtime read state only; configured references do not prove Action success. */
+export const ConversationWorkflowStepSchema = z.object({
+    order: z.number(),
+    content: z.string(),
+    complete: z.boolean(),
+    // Omitted means unknown, independently of completion (including legacy items).
+    applicable: z.boolean().optional(),
+    requires: z.array(ConversationWorkflowStepRequirementSchema).optional().nullable(),
+    tasks: z.array(z.string()).optional().nullable(),
+    $workflow: z.string().optional().describe('Frozen Workflow origin, independent of current routing'),
+    $result: z.string().optional().describe('Configured Workflow result reference'),
+    $source: z.string().optional().describe('Approved result source reference'),
+    $action: z.string().optional().describe('Configured Action reference, not execution evidence')
+});
+
+export const ConversationWorkflowSchema = z.object({
+    value: z.number(),
+    complete: z.boolean(),
+    items: z.record(ConversationWorkflowStepSchema)
+});
+
+/** Workflow event state; does not expand REST create/update inputs or private storage. */
+export const RuntimeConversationSchema = ConversationSchema.extend({
+    ...RuntimeConversationPrivateSchema.shape,
+    $workflow: z.string().optional().describe('Current Workflow routing identifier'),
+    workflow: ConversationWorkflowSchema.optional()
+});
+
+/** Bound-state callback patch; the receiving runner already selects the record. */
+export const RuntimeConversationPatchSchema = RuntimeConversationSchema.partial();
+
+/** Explicit public REST projection; never serialize runtime state by spreading it.
+ * @param {unknown} conversation
+ */
+export const toPublicConversation = (conversation) => ConversationSchema.parse(conversation);

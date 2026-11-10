@@ -35,9 +35,7 @@ export const createMockMessage = (content, role = 'customer', time  = moment().t
     id: Math.random().toString(36).substring(7),
     role,
     content,
-    time,
-    intent: null,
-    intentScore: null
+    time
   }
 }
 
@@ -82,7 +80,7 @@ export const createMockWorkflowEvent = (
       current: intent,
       flow: [],
       initial: intent
-    } : typeof intent === 'object' ? intent : null,
+    } : intent || { current: null, flow: [], initial: null },
     stagnationCount: 0,
   }
 }

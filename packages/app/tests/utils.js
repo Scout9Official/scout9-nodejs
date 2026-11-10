@@ -211,6 +211,7 @@ export class ConversationState {
   #reset() {
     this.messages = [];
     this.conversation = ConversationSchema.parse({
+      $id: 'test_conversation',
       $agent: process.env.TEST_PERSONA_UID,
       $customer: process.env.TEST_USER_UID,
       initialContexts: config.initialContexts,
