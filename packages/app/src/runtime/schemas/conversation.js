@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { zId } from './utils.js';
 import { CommandSchema } from './commands.js';
 import { RuntimeConversationPrivateSchema } from './private-state.js';
+import { ConversationWorkflowFailureSchema, WorkflowFailureCommandSchema } from './workflow-failure.js';
+import { CompletionMessageIdsSchema, completionReferencesWithinBudget } from './workflow-step-evidence.js';
+import { ConversationWorkflowProgressionSchema } from './workflow-progression.js';
 
 export const ConversationContext = z.record(
     z.union([
@@ -96,22 +99,53 @@ export const ConversationWorkflowStepSchema = z.object({
     complete: z.boolean(),
     // Omitted means unknown, independently of completion (including legacy items).
     applicable: z.boolean().optional(),
+    completionMessageIds: CompletionMessageIdsSchema.optional()
+        .describe('[Private: runtime] Existing Messages supporting a completed step; not proof of handling provenance or Action success'),
     requires: z.array(ConversationWorkflowStepRequirementSchema).optional().nullable(),
     tasks: z.array(z.string()).optional().nullable(),
     $workflow: z.string().optional().describe('Frozen Workflow origin, independent of current routing'),
     $result: z.string().optional().describe('Configured Workflow result reference'),
     $source: z.string().optional().describe('Approved result source reference'),
     $action: z.string().optional().describe('Configured Action reference, not execution evidence')
+}).superRefine((step, context) => {
+    if (step.completionMessageIds !== undefined && (!step.complete || step.applicable === false)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['completionMessageIds'],
+            message: 'Only completed applicable/unknown steps may retain supporting Messages' });
+    }
 });
 
-export const ConversationWorkflowSchema = z.object({
+const ConversationWorkflowChecklistSchema = z.object({
     value: z.number(),
     complete: z.boolean(),
-    items: z.record(ConversationWorkflowStepSchema)
+    items: z.record(ConversationWorkflowStepSchema),
+    failure: ConversationWorkflowFailureSchema.optional()
+        .describe('Private Workflow-owned terminal failure; absent means no recorded failure'),
+    progression: ConversationWorkflowProgressionSchema.optional()
+}).superRefine((workflow, context) => {
+    if (!completionReferencesWithinBudget(workflow.items)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'],
+            message: 'Step completion references exceed the whole-checklist budget' });
+    }
+    if (workflow.complete && workflow.failure !== undefined) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['failure'],
+            message: 'Workflow completion and failure cannot coexist' });
+    }
 });
+
+export const ConversationWorkflowSchema = z.union([
+    ConversationWorkflowChecklistSchema,
+    z.object({
+        value: z.never().optional(),
+        complete: z.never().optional(),
+        items: z.never().optional(),
+        failure: z.never().optional(),
+        progression: ConversationWorkflowProgressionSchema
+    })
+]);
 
 /** Workflow event state; does not expand REST create/update inputs or private storage. */
 export const RuntimeConversationSchema = ConversationSchema.extend({
+    lockCode: z.string().optional().describe('Runtime hold reason, including unknown legacy codes; never an automatic release signal'),
     ...RuntimeConversationPrivateSchema.shape,
     $workflow: z.string().optional().describe('Current Workflow routing identifier'),
     workflow: ConversationWorkflowSchema.optional()
@@ -120,7 +154,87 @@ export const RuntimeConversationSchema = ConversationSchema.extend({
 /** Bound-state callback patch; the receiving runner already selects the record. */
 export const RuntimeConversationPatchSchema = RuntimeConversationSchema.partial();
 
+/** Apply a bound shallow state patch without implicitly resetting a terminal outcome.
+ * A nested Workflow patch supplies complete checklist or progression state.
+ * Validation does not authenticate a callback or authorize a reset/release.
+ * @param {import('../../public.d.ts').RuntimeConversation} previous
+ * @param {import('../../public.d.ts').RuntimeConversationPatch} patch
+ * @returns {import('../../public.d.ts').RuntimeConversation}
+ */
+export function mergeRuntimeConversationPatch(previous, patch) {
+    RuntimeConversationSchema.parse(previous);
+    RuntimeConversationPatchSchema.parse(patch);
+    const next = { ...previous, ...patch };
+    const progression = next.workflow?.progression ?? previous.workflow?.progression;
+    // Carry only previously supplied citations for the same still-completed step
+    // and frozen references in the same Workflow. Do not invent historical IDs,
+    // resurrect removed steps, or transfer citations to a different binding.
+    const priorItems = previous.workflow?.items;
+    if (previous.$workflow === next.$workflow && priorItems) {
+        const hasCitations = Object.values(priorItems).some(step => step.completionMessageIds !== undefined);
+        if (!next.workflow?.items && hasCitations) next.workflow = previous.workflow;
+        if (next.workflow?.items) {
+            let items = next.workflow.items;
+            for (const [id, step] of Object.entries(items)) {
+                const prior = priorItems[id];
+                if (step.completionMessageIds === undefined && prior?.completionMessageIds !== undefined
+                    && step.complete && step.applicable !== false
+                    && ['$workflow', '$result', '$source', '$action'].every(key => step[key] === prior[key])) {
+                    items = { ...items, [id]: { ...step, completionMessageIds: [...prior.completionMessageIds] } };
+                }
+            }
+            if (items !== next.workflow.items) next.workflow = { ...next.workflow, items };
+        }
+    }
+    const failure = previous.workflow?.failure;
+    if (failure !== undefined) {
+        if (next.$workflow !== previous.$workflow) {
+            throw new Error('Cannot switch a failed Workflow without an authorized reset');
+        }
+        if (next.workflow?.complete) {
+            throw new Error('Workflow completion cannot replace terminal failure');
+        }
+        const supplied = next.workflow?.failure;
+        if (supplied !== undefined && (supplied.code !== failure.code || supplied.reason !== failure.reason)) {
+            throw new Error('Cannot replace terminal Workflow failure without an authorized reset');
+        }
+        next.workflow = next.workflow?.items ? { ...next.workflow, failure } : previous.workflow;
+    }
+    if (progression && next.workflow?.progression !== progression) {
+        next.workflow = { ...next.workflow, progression };
+    }
+    RuntimeConversationSchema.parse(next);
+    // Retain original transport/domain values rather than replacing them with Zod clones.
+    return next;
+}
+
+/** Validate the internal command against full, server-bound current state.
+ * This validator does not apply/persist a failure or provide caller authorization.
+ * @param {unknown} command
+ * @param {import('../../public.d.ts').RuntimeConversation} conversation
+ * @returns {import('../../public.d.ts').WorkflowFailureCommand}
+ */
+export function validateWorkflowFailureCommand(command, conversation) {
+    const parsed = WorkflowFailureCommandSchema.parse(command);
+    const bound = RuntimeConversationSchema.parse(conversation);
+    if (!bound.$workflow?.trim() || !bound.workflow?.items || parsed.workflowId !== bound.$workflow) {
+        throw new Error('Workflow failure command must match the bound current Workflow');
+    }
+    if (bound.workflow.complete) {
+        throw new Error('A completed Workflow cannot fail');
+    }
+    const existing = bound.workflow.failure;
+    if (existing && (existing.code !== parsed.code || existing.reason !== parsed.reason)) {
+        throw new Error('Workflow failure command contradicts the recorded terminal outcome');
+    }
+    return parsed;
+}
+
 /** Explicit public REST projection; never serialize runtime state by spreading it.
  * @param {unknown} conversation
  */
-export const toPublicConversation = (conversation) => ConversationSchema.parse(conversation);
+export const toPublicConversation = (conversation) => {
+    const projected = ConversationSchema.omit({ lockCode: true }).parse(conversation);
+    const code = ConversationSchema.shape.lockCode.safeParse(Reflect.get(conversation, 'lockCode'));
+    return { ...projected, ...(code.success && code.data !== undefined ? { lockCode: code.data } : {}) };
+};

@@ -2,12 +2,14 @@ import { Configuration, Scout9Api } from '@scout9/admin';
 import { grey, italic, bgWhite, black } from 'kleur/colors';
 import { createMockConversation, createMockWorkflowEvent } from './mocks.js';
 import { loadConfig } from '../core/config/index.js';
+import { requestOptions, safeHttpError } from '../core/cli-api.js';
+import { loadCliCredential } from '../core/cli-login.js';
 import { requireProjectFile, simplifyError } from '../utils/index.js';
 import { globSync } from 'glob';
 
-import { Spirits } from './spirits.js';
+import { Spirits, createPublicBatchTransformer, invokeWorkflow } from './spirits.js';
 import { resolve } from 'node:path';
-import { WorkflowEventSchema, WorkflowResponseSchema, toPublicMessage } from '../runtime/index.js';
+import { WorkflowEventSchema, RuntimeWorkflowResponseSchema, toPublicMessage } from '../runtime/index.js';
 
 /**
  * Testing tool kit, used to handle Scout9 operations such as parsing, workflow, and generating responses
@@ -43,6 +45,7 @@ export class Scout9Test {
   #app = null;
   #command = null;
   #api = null;
+  #apiNeedsCredential = false;
   #cwd;
   #src;
   #mode;
@@ -62,7 +65,7 @@ export class Scout9Test {
    * @param {string | undefined} [props.src]
    * @param {string | undefined} [props.mode]
    * @param {import('@scout9/admin').Scout9Api} [props.api]
-   * @param {import('@scout9/app').WorkflowFunction} [props.app]
+   * @param {import('@scout9/app').RuntimeWorkflowFunction} [props.app]
    * @param {import('@scout9/app').Scout9ProjectBuildConfig} [props.project]
    */
   constructor(
@@ -134,7 +137,8 @@ export class Scout9Test {
     }
 
     if (override || !this.#api) {
-      this.#api = new Scout9Api(new Configuration({apiKey: process.env.SCOUT9_API_KEY}));
+      this.#api = new Scout9Api(new Configuration());
+      this.#apiNeedsCredential = true;
     }
 
     if (!this.#personaId) {
@@ -146,7 +150,7 @@ export class Scout9Test {
     this.conversation.$agent = this.#personaId;
     this.persona = (this.#project.persona || this.#project.agents).find(p => p.id === this.#personaId);
     if (!this.persona) {
-      throw new Error(`Could not find persona with id: ${this.#personaId}, ensure your project is sync'd by running "scout9 sync" or you are using the correct persona id`);
+      throw new Error(`Could not find persona with id: ${this.#personaId}`);
     }
     this.context.agent = this.persona;
     this.#loaded = true;
@@ -160,6 +164,12 @@ export class Scout9Test {
     this.#api = null;
     this.#project = null;
     this.#app = null;
+  }
+
+  async #request(action) {
+    if (!this.#apiNeedsCredential) return action(undefined).then(response => response.data);
+    const options = await requestOptions(await loadCliCredential());
+    return action(options).then(response => response.data).catch(error => { throw safeHttpError(error, 'Local test request'); });
   }
 
   /**
@@ -220,37 +230,24 @@ export class Scout9Test {
       parser: async (_msg, _lng) => {
         // @TODO can't do this for HUGE data sets
         const detectableEntities = this.#project.entities.filter(e => e.training?.length > 0 && e.definitions?.length > 0);
-        return this.#api.parse({
+        return this.#request(options => this.#api.parse({
           message: _msg,
           language: _lng,
           entities: detectableEntities
-        }).then((_res => _res.data));
+        }, options));
       },
-      contextualizer: request => this.#api.contextualize(request).then(response => response.data),
-      transformer: request => this.#api.transform(request).then(response => response.data),
+      contextualizer: request => this.#request(options => this.#api.contextualize(request, options)),
+      transformer: createPublicBatchTransformer(request => this.#request(options => this.#api.transform(request, options))),
       workflow: async (event) => {
-        globalThis.SCOUT9 = {
-          ...event,
-          $convo: this.conversation.$id ?? 'test_convo'
-        };
-        return (this.#command ? this.#command : this.#app)(WorkflowEventSchema.parse(event))
-          .then((response) => {
-            if ('toJSON' in response) {
-              return response.toJSON();
-            } else {
-              return response;
-            }
-          })
-          .then((event) => {
-            try {
-              return WorkflowResponseSchema.parse(event);
-            } catch (e) {
-              throw simplifyError(e, 'PMT runtime error');
-            }
-          });
+        const response = await invokeWorkflow(WorkflowEventSchema.parse(event), this.#command || this.#app);
+        try {
+          return RuntimeWorkflowResponseSchema.parse(response);
+        } catch (e) {
+          throw simplifyError(e, 'PMT runtime error');
+        }
       },
       generator: (request) => {
-        return this.#api.generate(request).then((_res => _res.data));
+        return this.#request(options => this.#api.generate(request, undefined, options));
       },
       idGenerator: (prefix) => prefix + '_' + Math.random().toString(36).slice(2, 11),
       progress: progressInput,
@@ -299,18 +296,18 @@ export class Scout9Test {
     if (!this.#project) {
       throw new Error(`Config is not defined`);
     }
-    return this.#api.parse({
+    return this.#request(options => this.#api.parse({
       message,
       language,
       entities: this.#project.entities
-    }).then((_res => _res.data));
+    }, options));
   }
 
   /**
    * Runs your local app workflow
    * @param {string} message - the message to run through the workflow
    * @param {Omit<Partial<import('@scout9/app').WorkflowEvent>, 'message'> | undefined} [event] - additional event data
-   * @returns {Promise<import('@scout9/app').WorkflowResponse>}
+   * @returns {Promise<import('@scout9/app').RuntimeWorkflowResponse>}
    */
   async workflow(message, event = {}) {
     if (!this.#app) {
@@ -319,10 +316,11 @@ export class Scout9Test {
     if (event.hasOwnProperty('message')) {
       console.warn(`WARNING: inserting a "event.message" will overwrite your "message" argument`);
     }
-    return this.#app(WorkflowEventSchema.parse({
+    const workflowEvent = WorkflowEventSchema.parse({
       ...createMockWorkflowEvent(message),
       ...event
-    }));
+    });
+    return RuntimeWorkflowResponseSchema.parse(await invokeWorkflow(workflowEvent, this.#app));
   }
 
   /**
@@ -332,9 +330,10 @@ export class Scout9Test {
    * @param {Partial<import('@scout9/admin').ConversationCreateRequest>} [input.conversation] - Legacy option: only $customer maps to the public generation request; other Conversation fields are not sent.
    * @param {import('@scout9/app').RuntimeMessage[]} [input.messages] - Message overrides, defaults to test registered message data.
    * @param {any} [input.context] - Context overrides, defaults to test registered context data.
+   * @param {string[]} [input.actions] - Explicit eligible Action references; defaults to none.
    * @returns {Promise<import('@scout9/admin').GenerateResponse>}
    */
-  async generate({personaId = this.#personaId, conversation = {}, messages = this.messages, context = this.context} = {}) {
+  async generate({personaId = this.#personaId, conversation = {}, messages = this.messages, context = this.context, actions = []} = {}) {
     if (!this.#api) {
       throw new Error(`Scout9 API is not loaded or found - make sure to run ".load()" before calling ".generate()"`);
     }
@@ -343,16 +342,17 @@ export class Scout9Test {
     }
     const persona = (this.#project.persona || this.#project.agents).find(p => p.id === personaId);
     if (!persona) {
-      throw new Error(`Could not find persona with id: ${personaId}, ensure your project is sync'd by running "scout9 sync"`);
+      throw new Error(`Could not find persona with id: ${personaId}`);
     }
-    return this.#api.generate({
+    return this.#request(options => this.#api.generate({
       customerIdOrPhoneOrEmail: conversation.$customer ?? this.customer.id,
       messages: messages.map(toPublicMessage),
       context,
       persona,
       llm: this.#project.llm,
-      pmt: this.#project.pmt
-    }).then((_res => _res.data));
+      pmt: this.#project.pmt,
+      actions: [...new Set(actions)]
+    }, undefined, options));
   }
 
   /**

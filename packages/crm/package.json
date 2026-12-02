@@ -1,6 +1,6 @@
 {
   "name": "@scout9/crm",
-  "version": "1.0.0-alpha.0.0.5",
+  "version": "1.0.0-alpha.0.0.6",
   "description": "Default Customer CRM for Scout9 apps",
   "publishConfig": {
     "access": "public"
@@ -14,7 +14,8 @@
   "type": "module",
   "files": [
     "crm.js",
-    "index.js"
+    "index.js",
+    "index.d.ts"
   ],
   "exports": {
     ".": {

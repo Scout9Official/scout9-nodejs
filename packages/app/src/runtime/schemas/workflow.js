@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { zId } from './utils.js';
 import { AgentConfigurationSchema, CustomerSchema } from './users.js';
 import { MessageSchema, RuntimeMessageSchema } from './message.js';
-import { ConversationContext, ConversationSchema, RuntimeConversationSchema } from './conversation.js';
+import { ConversationContext, ConversationSchema, RuntimeConversationSchema, toPublicConversation } from './conversation.js';
+import { WorkflowFailureCommandSchema } from './workflow-failure.js';
+import { WorkflowProgressionSchema } from './workflow-progression.js';
+
+export { WorkflowProgressionEventSchema, WorkflowProgressionSchema } from './workflow-progression.js';
 
 
 export const ForwardSchema = z.union([
@@ -12,7 +16,7 @@ export const ForwardSchema = z.union([
   z.string(),
   z.object({
     to: z.string().optional(),
-    mode: z.enum(['after-reply', 'immediately']).optional(),
+    mode: z.literal('immediately').optional(),
     note: z.string({description: 'Note to provide to the agent'}).optional()
   })
 ], {description: 'Forward input information of a conversation'});
@@ -151,8 +155,12 @@ export const PublicWorkflowEventSchema = WorkflowEventSchema.extend({
   message: MessageSchema
 });
 
+const WorkflowEventProjectionSchema = PublicWorkflowEventSchema.extend({
+  conversation: z.unknown().transform(toPublicConversation)
+});
+
 /** @param {unknown} event */
-export const toPublicWorkflowEvent = event => PublicWorkflowEventSchema.parse(event);
+export const toPublicWorkflowEvent = event => WorkflowEventProjectionSchema.parse(event);
 
 export const DirectMessageSchema = MessageSchema.partial().omit({id: true, entities: true, time: true, role: true});
 
@@ -221,14 +229,19 @@ export const EntityContextUpsertSchema = z.discriminatedUnion('method', [
 /**
  * The workflow response object slot
  */
+export const DeferredWorkflowSlotSchema = WorkflowResponseSlotBaseSchema.extend({
+  progression: z.never().optional()
+});
+
 export const WorkflowResponseSlotSchema = WorkflowResponseSlotBaseSchema.extend({
+  progression: WorkflowProgressionSchema.optional(),
   anticipate: z.union([
     z.object({
       did: z.string({description: 'The prompt to check if true or false'}),
-      yes: WorkflowResponseSlotBaseSchema,
-      no: WorkflowResponseSlotBaseSchema
+      yes: DeferredWorkflowSlotSchema,
+      no: DeferredWorkflowSlotSchema
     }),
-    z.array(WorkflowResponseSlotBaseSchema.extend({
+    z.array(DeferredWorkflowSlotSchema.extend({
       keywords: z.array(z.string()).min(1).max(20)
     }))
   ]).optional(),
@@ -242,14 +255,48 @@ export const WorkflowResponseSlotSchema = WorkflowResponseSlotBaseSchema.extend(
 /**
  * The workflow response to send in any given workflow
  */
+/** @param {Array<{progression?: unknown}>} slots @param {import('zod').RefinementCtx} ctx */
+function checkResponseProgression(slots, ctx) {
+  if (slots.filter(slot => slot.progression !== undefined).length > 1) {
+    ctx.addIssue({code: 'custom', message: 'Only one top-level Workflow slot may report progression'});
+  }
+}
+
 export const WorkflowResponseSchema = z.union([
   WorkflowResponseSlotSchema,
-  z.array(WorkflowResponseSlotSchema)
+  z.array(WorkflowResponseSlotSchema).superRefine(checkResponseProgression)
 ]);
+
+export const PublicWorkflowResponseSlotSchema = WorkflowResponseSlotSchema.omit({progression: true});
+export const PublicWorkflowResponseSchema = z.union([
+  PublicWorkflowResponseSlotSchema,
+  z.array(PublicWorkflowResponseSlotSchema)
+]);
+
+/** @param {unknown} response */
+export const toPublicWorkflowResponse = response => PublicWorkflowResponseSchema.parse(response);
 
 export const WorkflowFunctionSchema = z.function()
   .args(WorkflowEventSchema)
   .returns(z.union([
     z.promise(WorkflowResponseSchema),
     WorkflowResponseSchema
+  ]));
+
+/** Private execution response; never substitute for public REST response parsing. */
+export const RuntimeWorkflowResponseSlotSchema = WorkflowResponseSlotSchema.extend({
+  workflowFailure: WorkflowFailureCommandSchema.optional()
+});
+
+export const RuntimeWorkflowResponseSchema = z.union([
+  RuntimeWorkflowResponseSlotSchema,
+  z.array(RuntimeWorkflowResponseSlotSchema).superRefine(checkResponseProgression)
+]);
+
+/** Existing internal event binding, with a separately typed private response. */
+export const RuntimeWorkflowFunctionSchema = z.function()
+  .args(WorkflowEventSchema)
+  .returns(z.union([
+    z.promise(RuntimeWorkflowResponseSchema),
+    RuntimeWorkflowResponseSchema
   ]));

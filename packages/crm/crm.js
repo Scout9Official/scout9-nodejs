@@ -2,8 +2,6 @@ import { Configuration, Scout9Api } from '@scout9/admin';
 
 /**
  * A default customer CRM API
- *
- * @TODO add zod for type checking
  */
 export default class Scout9CRM {
 
@@ -12,10 +10,16 @@ export default class Scout9CRM {
    */
   constructor(opts = {}) {
     if (!opts.apiKey) {
-      throw new Error(`Missing Scout9 apiKey`);
+      throw new Error('Missing User API key. Set SCOUT9_USER_API_KEY.');
+    }
+    if (typeof opts.apiKey !== 'string' || /[^\x21-\x7e]|,/.test(opts.apiKey)) {
+      throw new Error('Invalid User API key');
     }
     const configuration = new Configuration({
-      apiKey: opts.apiKey,
+      baseOptions: {
+        headers: { Authorization: `Bearer ${opts.apiKey}` },
+        maxRedirects: 0,
+      },
     });
 
     this.admin = new Scout9Api(configuration);
@@ -29,10 +33,10 @@ export default class Scout9CRM {
    * @param {string | undefined} orderBy - key of document to order by
    * @param {string | number | undefined} endAt - value of key
    * @param {string | number | undefined} startAt - value of key
-   * @returns {Promise<Array<import('@scout9/admin').Customer>>}
+   * @returns {Promise<Array<import('@scout9/admin').Customer & {$id: string}>>}
    */
   async query(query, page, limit, orderBy, endAt, startAt) {
-    const querystring = query ? `${query.field},${query.operator},${query.value}` : '';
+    const querystring = query ? `${query.field},${query.operator},${query.value}` : undefined;
     const res = await this.admin.customers(querystring);
     return res.data;
   }
@@ -40,11 +44,16 @@ export default class Scout9CRM {
   /**
    *
    * @param {string} id
-   * @returns {Promise<import('@scout9/admin').Customer | null>}
+   * @returns {Promise<(import('@scout9/admin').Customer & {$id: string}) | null>}
    */
   async get(id) {
-    const response = await this.admin.customer(id);
-    return response.data || null;
+    try {
+      const response = await this.admin.customer(id);
+      return response.data || null;
+    } catch (error) {
+      if (error?.response?.status === 404) return null;
+      throw error;
+    }
   }
 
   /**

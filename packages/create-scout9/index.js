@@ -71,8 +71,10 @@ function write_common_files(cwd, options, name) {
 
   fs.writeFileSync(pkg_file, JSON.stringify(pkg, null, '\t') + '\n');
 
-  const env_file = path.join(cwd, '.env');
-  fs.writeFileSync(env_file, 'SCOUT9_API_KEY=<insert-scout9-api-key>\n' );
+  if (options.template !== 'skeleton') {
+    const env_file = path.join(cwd, '.env');
+    fs.writeFileSync(env_file, 'SCOUT9_API_KEY=<insert-scout9-api-key>\n');
+  }
 }
 
 /**

@@ -1,31 +1,19 @@
-
+import { getWorkflowInvocation } from './invocation.js';
 
 export default class MacroGlobals {
-
-  /**
-   * @returns {string}
-   */
+  /** @returns {string} */
   static $convo() {
-    const $convo = globalThis?.SCOUT9?.$convo;
-    if (!$convo) {
-      throw new Error(`$convo not found in runtime context, ${MacroGlobals.#hint}`);
-    }
-    if (typeof $convo !== 'string') {
-      throw new Error(`$convo not a type string, $convo=${JSON.stringify($convo)}`);
+    const { $convo } = MacroGlobals.event();
+    if (typeof $convo !== 'string' || !$convo) {
+      throw new Error('Missing Conversation ID in Workflow invocation');
     }
     return $convo;
   }
 
-  /**
-   * @returns {WorkflowEvent}
-   */
+  /** @returns {import('@scout9/app').WorkflowEvent & {$convo: string}} */
   static event() {
-    const event = globalThis?.SCOUT9;
-    if (!event) {
-      throw new Error(`No runtime context, ${MacroGlobals.#hint}`);
-    }
-    return event;
+    const invocation = getWorkflowInvocation();
+    if (!invocation) throw new Error('No active Workflow invocation');
+    return invocation.event;
   }
-
-  static #hint = `make sure the context is properly instantiated before running workflow.`;
 }

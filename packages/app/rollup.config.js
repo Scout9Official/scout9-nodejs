@@ -11,6 +11,8 @@ export default {
     spirits: './src/testing-tools/spirits.js',
     schemas: './src/schemas.js'
   },
+  // Load the optional native credential store from the installed package.
+  external: ['@napi-rs/keyring'],
   output: {
     dir: 'dist',
     format: 'cjs', // Bundle format: 'iife' for browser, 'cjs' for Node, etc.

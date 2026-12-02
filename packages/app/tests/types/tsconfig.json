@@ -9,5 +9,5 @@
     "baseUrl": ".",
     "paths": { "@scout9/admin": ["../../../admin/src/index.ts"] }
   },
-  "files": ["../../types/index.d.ts", "conversation.ts"]
+  "files": ["../../types/index.d.ts", "conversation.ts", "spirits.ts", "workflow-failure.ts", "workflow-failure-execution.ts", "followup-instruct.ts", "workflow-step-evidence.ts", "workflow-progression.ts"]
 }

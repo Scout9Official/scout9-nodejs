@@ -5,10 +5,10 @@ import { globSync } from 'glob';
 const resolveFilePath = () => {
   const paths = globSync(`${src}/entities/agents/{index,config}.{ts,js}`, {cwd, absolute: true});
   if (paths.length === 0) {
-    throw new Error(`Missing required agents entity file, rerun "scout9 sync" to fix`);
+    throw new Error(`Missing required agents entity file`);
   }
   if (paths.length > 1) {
-    throw new Error(`Multiple agents entity files found, rerun "scout9 sync" to fix`);
+    throw new Error(`Multiple agents entity files found`);
   }
 }
 

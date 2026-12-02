@@ -85,8 +85,14 @@ async function generate_templates(shared) {
       // package.json in newly created projects (based on package.template.json)
       if (name === 'package.template.json') {
         let contents = fs.readFileSync(path.join(cwd, name), 'utf8');
-        // TODO package-specific versions
-        contents = contents.replace(/workspace:\*/g, 'latest');
+        if (template === 'skeleton') {
+          contents = contents.replace(/"@scout9\/(admin|app|crm)": "workspace:\*"/g, (_match, name) => {
+            const {version} = JSON.parse(fs.readFileSync(new URL(`../../${name}/package.json`, import.meta.url), 'utf8'));
+            return `"@scout9/${name}": "${version}"`;
+          });
+        } else {
+          contents = contents.replace(/workspace:\*/g, 'latest');
+        }
         fs.writeFileSync(`${dir}/package.json`, contents);
         continue;
       }

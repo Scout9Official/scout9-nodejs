@@ -1,9 +1,9 @@
 import {Scout9CRM} from '@scout9/crm';
 
-const crm = new Scout9CRM({apiKey: process.env.SCOUT9_API_KEY});
+const crm = new Scout9CRM({apiKey: process.env.SCOUT9_USER_API_KEY});
 
 /**
- * This an example adapter for a mock database to your CRM
+ * Example CRM adapter for local development with an explicit User API key.
  */
 export const customerDb = {
   query: async (

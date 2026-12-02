@@ -8,13 +8,15 @@ import type {
     UpdateCustomersResponse
 } from '@scout9/admin';
 
+type CustomerRecord = Customer & { $id: string };
+
 /**
  * A default customer CRM API
  */
 export default class Scout9CRM {
 
     /**
-     * @param {{apiKey?: string}} opts
+     * @param opts User API key issued in Scout9 Web.
      */
     constructor(opts: {
         apiKey?: string
@@ -28,7 +30,7 @@ export default class Scout9CRM {
      * @param {string | undefined} orderBy - key of document to order by
      * @param {string | number | undefined} endAt - value of key
      * @param {string | number | undefined} startAt - value of key
-     * @returns {Promise<Array<import('@scout9/admin').Customer>>}
+     * The v1 Customer list currently supports a filter without pagination.
      */
     public query(
         query?: {
@@ -41,14 +43,14 @@ export default class Scout9CRM {
         orderBy?: string | undefined,
         endAt?: string | number | undefined,
         startAt?: string | number | undefined
-    ): Promise<Customer[]>;
+    ): Promise<CustomerRecord[]>;
 
     /**
      *
      * @param {string} id
-     * @returns {Promise<import('@scout9/admin').Customer | null>}
+     * @returns The matching Customer, or null for a 404 response.
      */
-    public get(id: string): Promise<Customer | null>;
+    public get(id: string): Promise<CustomerRecord | null>;
 
     /**
      * Add one or more customers
@@ -76,3 +78,5 @@ export default class Scout9CRM {
     public remove(idOrIds: string | string[]): Promise<CustomerDeleteResponse | DeleteCustomersResponse>;
 
 }
+
+export { Scout9CRM };

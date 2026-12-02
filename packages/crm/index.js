@@ -1,2 +1,1 @@
-import DefaultCRM from './crm.js';
-export default DefaultCRM;
+export { default, default as Scout9CRM } from './crm.js';

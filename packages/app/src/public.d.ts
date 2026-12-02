@@ -9,6 +9,11 @@ import { Conversation as ConversationAdmin, Message as MessageAdmin, EntityToken
 import { ConversationWorkflowStepRequirementSchema, ConversationWorkflowStepSchema,
     ConversationWorkflowSchema } from './runtime/schemas/conversation.js';
 import { RuntimeConversationPrivateSchema, RuntimeMessagePrivateSchema } from './runtime/schemas/private-state.js';
+import { ConversationWorkflowFailureSchema, WorkflowFailureCommandSchema } from './runtime/schemas/workflow-failure.js';
+import { WorkflowProgressionEventSchema, WorkflowProgressionSchema } from './runtime/schemas/workflow.js';
+export { createPublicBatchTransformer } from './testing-tools/transformer.js';
+export type { SpiritsBatchTransformRequest, SpiritsBatchTransformResponse,
+    SpiritsBatchTransformer, TransformerFun } from './testing-tools/spirits.js';
 
 /**
  * @param {WorkflowEvent} event - every workflow receives an event object
@@ -17,14 +22,14 @@ import { RuntimeConversationPrivateSchema, RuntimeMessagePrivateSchema } from '.
  * @param {string} [options.mode='production'] - the build mode
  * @param {string} [options.src='./src'] - the source directory
  * @param {string} options.eventSource - the source of the workflow event
- * @returns {WorkflowResponse}
+ * @returns {Promise<PublicWorkflowResponse>}
  */
 export function run(event: WorkflowEvent, options: {
     cwd?: string;
     mode?: string;
     src?: string;
     eventSource: string;
-}): WorkflowResponse;
+}): Promise<PublicWorkflowResponse>;
 /**
  * @template T
  * @param {T} data
@@ -39,14 +44,14 @@ export function json<T = any>(data: T, init?: ResponseInit | undefined): EventRe
  * @param {string} [options.mode='production'] - the build mode
  * @param {string} [options.src='./src'] - the source directory
  * @param {string} options.eventSource - the source of the workflow event
- * @returns {WorkflowResponse}
+ * @returns {Promise<PublicWorkflowResponse>}
  */
 export function sendEvent(event: WorkflowEvent, options: {
     cwd?: string;
     mode?: string;
     src?: string;
     eventSource: string;
-}): WorkflowResponse;
+}): Promise<PublicWorkflowResponse>;
 
 
 /**
@@ -105,7 +110,10 @@ export class EventResponse<T = any> {
  *
  * @type {(message: string, options?: OptionsInstruct) => EventMacros}
  */
-export const instruct: ((instruction: string, options?: OptionsInstruct) => EventMacros) | ((instruction: Array<string | (OptionsInstruct & { content: string })>) => EventMacros);
+export const instruct: {
+    (instruction: string, options?: OptionsInstruct): EventMacros;
+    (instruction: Array<string | (OptionsInstruct & { content: string })>): EventMacros;
+};
 
 /**
  * If conversation is not stagnant, return instructions to guide next auto reply response, otherwise it will forward the conversation
@@ -137,9 +145,6 @@ export const instructSafe: (instruction: string, options?: (OptionsInstruct & Op
  *
  * @example - broken step in workflow
  * forward("Cannot determine what the user wants");
- *
- * @example - forward if user sends a message
- * reply("Let me know if you're looking for a gutter cleaning").forward("User responded to gutter cleaning request", {mode: 'after-reply'});
  *
  * @type {(message: string, options?: OptionsForward) => EventMacros}
  */
@@ -196,9 +201,9 @@ export type OptionsReply = {
  */
 export type OptionsForward = {
     /**
-     * - sets forward mode, defaults to "immediately". If "after-reply", the forward will be on hold until the customer responds. We recommend using "immediately" for most cases.
+     * Hand off during the current turn.
      */
-    mode?: 'after-reply' | 'immediately';
+    mode?: 'immediately';
     /**
      * - another phone or email to forward to instead of owner
      */
@@ -405,9 +410,15 @@ export type ConversationUpdateRequest = import('@scout9/admin').ConversationUpda
 export type ConversationWorkflowStepRequirement = z.infer<typeof ConversationWorkflowStepRequirementSchema>;
 export type ConversationWorkflowStep = z.infer<typeof ConversationWorkflowStepSchema>;
 export type ConversationWorkflow = z.infer<typeof ConversationWorkflowSchema>;
+/** Private terminal business outcome, excluded from public Conversation models. */
+export type ConversationWorkflowFailure = z.infer<typeof ConversationWorkflowFailureSchema>;
+/** Private execution command; not a public REST or ordinary response-slot field. */
+export type WorkflowFailureCommand = z.infer<typeof WorkflowFailureCommandSchema>;
 
 /** Public scalar-channel transport plus server-owned Workflow event state. */
-export type RuntimeConversation = Conversation & z.infer<typeof RuntimeConversationPrivateSchema> & {
+export type RuntimeConversation = Omit<Conversation, 'lockCode'> & z.infer<typeof RuntimeConversationPrivateSchema> & {
+    /** Preserve unknown runtime holds; public transports retain their known enum. */
+    lockCode?: string;
     $workflow?: string;
     workflow?: ConversationWorkflow;
 };
@@ -570,7 +581,7 @@ export type FollowupWithMessage = FollowupBase & {
     message: string;
 };
 
-export type FollowupWithInstructions = FollowupBase & { instructions: Instruction[]; };
+export type FollowupWithInstructions = FollowupBase & { instructions: Instruction | Instruction[]; };
 
 export type Followup = FollowupWithMessage | FollowupWithInstructions;
 
@@ -591,7 +602,7 @@ export type EntityContextUpsert = {
 
 export type Forward = boolean | string | {
     to?: string | undefined;
-    mode?: ("after-reply" | "immediately") | undefined;
+    mode?: 'immediately';
     /** Note to provide to the agent */
     note?: string | undefined;
 };
@@ -788,7 +799,12 @@ export type WorkflowResponseSlotBase = {
 /**
  * Workflow Response Slot, only PMT workflow events
  */
+export type WorkflowProgressionEvent = z.infer<typeof WorkflowProgressionEventSchema>;
+export type WorkflowProgression = z.infer<typeof WorkflowProgressionSchema>;
+
 export type WorkflowResponseSlot = WorkflowResponseSlotBase & {
+    /** Optional App-reported observations for the current turn. */
+    progression?: WorkflowProgression;
     /**
      * The Anticipate API acts as a preflight to the users next response, for example:
      *      - did the user agree to accept the concert tickets? Then proceed with asking for their email
@@ -815,7 +831,21 @@ export type WorkflowResponseSlot = WorkflowResponseSlotBase & {
  */
 export type WorkflowResponse = EventMacros | WorkflowResponseSlot | (WorkflowResponseSlot | EventMacros)[];
 
+export type PublicWorkflowResponseSlot = Omit<WorkflowResponseSlot, 'progression'>;
+export type PublicWorkflowResponse = PublicWorkflowResponseSlot | PublicWorkflowResponseSlot[];
+
 export type WorkflowFunction = (event: WorkflowEvent) => WorkflowResponse | Promise<WorkflowResponse>;
+
+/** Private bound Workflow execution slot, separate from public platform responses. */
+export type RuntimeWorkflowResponseSlot = WorkflowResponseSlot & {
+    workflowFailure?: WorkflowFailureCommand;
+};
+
+export type RuntimeWorkflowResponse = EventMacros | RuntimeWorkflowResponseSlot |
+    (RuntimeWorkflowResponseSlot | EventMacros)[];
+
+export type RuntimeWorkflowFunction = (event: WorkflowEvent) =>
+    RuntimeWorkflowResponse | Promise<RuntimeWorkflowResponse>;
 
 export type WorkflowResponseMessageApiRequest = {
     uri: string;

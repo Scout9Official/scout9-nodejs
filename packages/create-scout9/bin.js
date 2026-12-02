@@ -147,13 +147,20 @@ if (relative !== '') {
   console.log(`  ${i++}: ${bold(cyan(`cd ${relative}`))}`);
 }
 
-console.log(`  ${i++}: ${bold(cyan(`${package_manager} install`))}`);
+const managed = options.template === 'skeleton';
+console.log(`  ${i++}: ${bold(cyan(`${managed ? 'npm' : package_manager} install`))}`);
 // prettier-ignore
 console.log(`  ${i++}: ${bold(cyan('git init && git add -A && git commit -m "Initial commit"'))} (optional)`);
-console.log(`  ${i++}: ${bold(magenta('Add your SCOUT9_API_KEY to .env'))} (login for api key: https://scout9.com/b)`);
-// console.log(`  ${i++}: ${bold(cyan(`${package_manager} run dev`))}`);
-console.log(`  ${i++}: ${bold(cyan(`${package_manager} run dev`))}`);
+if (managed) {
+  console.log(`  ${i++}: ${bold(cyan('npm run build -- --dest preview'))} to stage a local App preview`);
+  console.log(`  ${i++}: ${bold(cyan('node preview/app.js'))} to start the receiver`);
+  console.log(`\nFor deployment, set ${bold(magenta('SCOUT9_WEB_ORIGIN'))} to your Scout9 Web HTTPS origin and run ${bold(cyan('npx scout9 login'))}.`);
+  console.log(`You can also use a User API key from Scout9 Web by setting ${bold(magenta('SCOUT9_USER_API_KEY'))}. Then run ${bold(cyan('npm run deploy'))}.`);
+  console.log('The CLI sends the session or User key as Authorization Bearer.');
+} else {
+  console.log(`  ${i++}: ${bold(magenta('Add your SCOUT9_API_KEY to .env'))} (login for api key: https://scout9.com/b)`);
+  console.log(`  ${i++}: ${bold(cyan(`${package_manager} run dev`))}`);
+  console.log(`\nYour api key is listed on your ${bold('Scout9')} account ${cyan('https://scout9.com/b')} page`);
+}
 
-// console.log(`\nTo close the dev server, hit ${bold(cyan('Ctrl-C'))}`);
 console.log(`\nStuck? Connect with us on ${bold('Discord')} ${cyan('https://discord.gg/kG8hZwc5sQ')}`);
-console.log(`\nYour api key is listed on your ${bold('Scout9')} account ${cyan('https://scout9.com/b')} page`);

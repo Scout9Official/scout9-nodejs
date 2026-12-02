@@ -1,7 +1,7 @@
-import { Scout9Platform } from './platform.js';
+import { run as runWorkflow } from './core/index.js';
 import { EventResponse } from './runtime/index.js';
 
-export { EventResponse } from './runtime/index.js';
+export { EventResponse };
 export { ProgressLogger } from './utils/logger.js';
 
 export * from './testing-tools/index.js';
@@ -15,16 +15,16 @@ export * from './runtime/macros/index.js';
  * @param {string} [options.mode='production'] - the build mode
  * @param {string} [options.src='./src'] - the source directory
  * @param {string} options.eventSource - the source of the workflow event
- * @returns {WorkflowResponse}
+ * @returns {Promise<import('@scout9/app').PublicWorkflowResponse>}
  */
-export async function run(event, options) {
-  return Scout9Platform.run(event, options)
+export async function run(event, {eventSource, credential} = {}) {
+  return runWorkflow(event, {eventSource, credential});
 }
 
 /**
  * @param {WorkflowEvent} event - every workflow receives an event object
  * @param {{cwd: string; mode: 'development' | 'production'; src: string}} options - build options
- * @returns {WorkflowResponse}
+ * @returns {Promise<import('@scout9/app').PublicWorkflowResponse>}
  */
 export const sendEvent = run;
 

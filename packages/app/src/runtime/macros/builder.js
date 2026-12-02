@@ -3,16 +3,40 @@
  * used to build and guide a application logic in relation to the Scout9 conversation state.
  */
 import { Configuration, Scout9Api } from '@scout9/admin';
+import { requestOptions } from '../../core/cli-api.js';
+import { loadCliCredential } from '../../core/cli-login.js';
 import MacroGlobals from './globals.js';
+import { getWorkflowInvocation } from './invocation.js';
+import { toPublicWorkflowEvent } from '../schemas/workflow.js';
+
+function currentMacroEvent() {
+  const convoId = MacroGlobals.$convo();
+  const event = MacroGlobals.event();
+  if (getWorkflowInvocation().turnToken) return {convoId, event: toPublicWorkflowEvent(event)};
+  return { convoId, event: { ...event, conversation: { ...event.conversation, $id: convoId, id: convoId } } };
+}
 
 function handleAxiosResponse(res) {
   if (res.status === 200) {
     return res.data;
-  } else {
-    // @TODO remove log
-    console.error('Macro Failed To Run', res.status, res.statusText, res.data);
-    throw new Error(`${res.status} ${res.statusText}`);
   }
+  throw new Error('Unexpected macro response');
+}
+
+async function createMacroClient() {
+  const { turnToken, requireTurnToken } = getWorkflowInvocation();
+  if (requireTurnToken && !turnToken) throw new Error('Hosted Workflow turn credential is missing');
+  const baseOptions = turnToken
+    ? {headers: {Authorization: `Bearer ${turnToken}`}, maxRedirects: 0}
+    : await requestOptions(await loadCliCredential());
+  return new Scout9Api(new Configuration({baseOptions}));
+}
+
+/** Keep Axios configuration and response data out of runtime diagnostics. */
+function macroRequestFailed(error) {
+  const code = error?.response?.status;
+  throw Object.assign(new Error(Number.isInteger(code) ? `Macro request failed (HTTP ${code})` : 'Macro request failed'),
+    Number.isInteger(code) ? {status: code} : {});
 }
 
 /**
@@ -34,24 +58,16 @@ function processPayload(payload, maxKb = 250) {
  * @return {Promise<boolean>}
  */
 export async function did(prompt) {
-  const convoId = MacroGlobals.$convo();
-  const event = MacroGlobals.event();
-  event.conversation.$id = convoId;
-  event.conversation.id = convoId;
-  if (!convoId) {
-    throw new Error(`Internal: Unable to contextualize did response for "${prompt}"`);
-  }
-  const {value} = (await (new Scout9Api(new Configuration({apiKey: process.env.SCOUT9_API_KEY}))).did(processPayload({
+  const { convoId, event } = currentMacroEvent();
+  const client = await createMacroClient();
+  const {value} = await client.did(processPayload({
     prompt,
     convoId,
     event,
     cache: !event.context?.__no_cache
   }))
     .then(handleAxiosResponse)
-    .catch((err) => {
-      console.error('Error in did macro', err);
-      throw err;
-    }));
+    .catch(macroRequestFailed);
   return value;
 }
 
@@ -64,15 +80,10 @@ export async function did(prompt) {
  * @return {Promise<boolean>}
  */
 export async function does(prompt, relation = 'customer') {
-  const convoId = MacroGlobals.$convo();
-  const event = MacroGlobals.event();
-  event.conversation.$id = convoId;
-  event.conversation.id = convoId;
-  if (!convoId) {
-    throw new Error(`Internal: Unable to contextualize does response for "${prompt}"`);
-  }
+  const { convoId, event } = currentMacroEvent();
+  const client = await createMacroClient();
 
-  const {value} = (await (new Scout9Api(new Configuration({apiKey: process.env.SCOUT9_API_KEY}))).does(
+  const {value} = await client.does(
     processPayload({
       prompt,
       convoId,
@@ -82,10 +93,7 @@ export async function does(prompt, relation = 'customer') {
     })
   )
     .then(handleAxiosResponse)
-    .catch((err) => {
-      console.error('Error in did macro', err);
-      throw err;
-    }));
+    .catch(macroRequestFailed);
   return value;
 }
 
@@ -112,14 +120,9 @@ export async function does(prompt, relation = 'customer') {
  * @return {Promise<ContextOutput>}
  */
 export async function context(prompt, examples) {
-  const convoId = MacroGlobals.$convo();
-  const event = MacroGlobals.event();
-  event.conversation.$id = convoId;
-  event.conversation.id = convoId;
-  if (!convoId) {
-    throw new Error(`Internal: Unable to contextualize did response for "${prompt}"`);
-  }
-  const {value} = (await (new Scout9Api(new Configuration({apiKey: process.env.SCOUT9_API_KEY}))).captureContext(
+  const { convoId, event } = currentMacroEvent();
+  const client = await createMacroClient();
+  const {value} = await client.captureContext(
     processPayload({
       prompt,
       examples,
@@ -128,9 +131,6 @@ export async function context(prompt, examples) {
       cache: !event.context?.__no_cache
     }))
     .then(handleAxiosResponse)
-    .catch((err) => {
-      console.error('Error in context macro', err);
-      throw err;
-    }));
+    .catch(macroRequestFailed);
   return value;
 }

@@ -3,13 +3,22 @@ import {
   nextMonotonicIso,
   enforceMonotonicInPlace,
 } from "./message-utils.js";
+import { isDeepStrictEqual } from 'node:util';
 import {
   createCompletionUsage,
   addCompletionUsage,
   addCompletionUsageFromPayload,
+  isCompletionUsage,
 } from "./utils.js";
 import { RuntimeConversationSchema, RuntimeMessageSchema,
-  toPublicConversation, toPublicMessage } from '../runtime/schemas/index.js';
+  RuntimeWorkflowResponseSchema, validateWorkflowFailureCommand,
+  mergeRuntimeConversationPatch, toPublicConversation, toPublicMessage } from '../runtime/schemas/index.js';
+import { snapshotState } from './state-snapshot.js';
+import { updateWorkflowProgression } from './workflow-progression.js';
+import { isTransformableMessage, reconcileTransformedMessages } from './transformer.js';
+import { invokeWorkflow } from '../runtime/macros/invocation.js';
+export { createPublicBatchTransformer } from './transformer.js';
+export { invokeWorkflow } from '../runtime/macros/invocation.js';
 
 /**
  * @typedef {Object} Document
@@ -44,7 +53,7 @@ import { RuntimeConversationSchema, RuntimeMessageSchema,
 
 /**
  * @typedef {Object} WorkflowOutput
- * @property {Array<import('@scout9/app').WorkflowResponseSlot>} slots
+ * @property {Array<import('@scout9/app').RuntimeWorkflowResponseSlot>} slots
  * @property {Array<import('@scout9/app').RuntimeMessage>} messages
  * @property {import('@scout9/app').RuntimeConversation} conversation
  * @property {any} context
@@ -72,9 +81,7 @@ import { RuntimeConversationSchema, RuntimeMessageSchema,
  */
 
 /**
- * @callback WorkflowFun
- * @param {import('@scout9/app').WorkflowEvent} event - conversation data
- * @returns {Promise<import('@scout9/app').WorkflowResponse>}
+ * @typedef {import('@scout9/app').RuntimeWorkflowFunction} WorkflowFun
  */
 
 /**
@@ -85,8 +92,33 @@ import { RuntimeConversationSchema, RuntimeMessageSchema,
 
 /**
  * @callback TransformerFun
+ * Singular public REST callback; use createPublicBatchTransformer for Spirits.
  * @param {import('@scout9/admin').PmtTransformRequest} data - data to generate from
  * @returns {Promise<import('@scout9/admin').PmtTransformResponse>}
+ */
+
+/**
+ * Internal batch transport. The server adapter must use its bound identities
+ * for authorization; supplied User configuration is data, not authority.
+ * @typedef {Object} SpiritsBatchTransformRequest
+ * @property {import('../public.d.ts').Message[]} addedMessages
+ * @property {import('../public.d.ts').AgentConfiguration} persona
+ * @property {string} customer
+ * @property {import('../public.d.ts').Message[]} messages
+ * @property {Record<string, unknown>} context
+ * @property {string} [model]
+ */
+
+/**
+ * @typedef {Omit<import('@scout9/admin').PmtTransformResponse, 'messages'> & {
+ *   messages: import('../public.d.ts').RuntimeMessage[]
+ * }} SpiritsBatchTransformResponse
+ */
+
+/**
+ * @callback SpiritsBatchTransformer
+ * @param {SpiritsBatchTransformRequest} request
+ * @returns {Promise<SpiritsBatchTransformResponse>}
  */
 
 /**
@@ -127,7 +159,7 @@ import { RuntimeConversationSchema, RuntimeMessageSchema,
  * @property {ContextualizerFun} contextualizer
  * @property {WorkflowFun} workflow
  * @property {GenerateFun} generator
- * @property {TransformerFun} transformer
+ * @property {SpiritsBatchTransformer} transformer
  * @property {IdGeneratorFun} idGenerator
  * @property {StatusCallback} [progress] - optional logging callback, not stored checklist state
  * @property {CustomerSpiritStateCallbacks['onSetContext']} [onSetContext]
@@ -162,8 +194,8 @@ class SpiritError extends Error {
    * @param {string} message - Description of the error.
    * @param {string} step - The step or phase in which the error occurred.
    */
-  constructor(message, step) {
-    super(message);
+  constructor(message, step, options) {
+    super(message, options);
     this.name = this.constructor.name;
     this.step = step;
 
@@ -183,6 +215,8 @@ class SpiritError extends Error {
     if (err instanceof SpiritError) return err;
     if (err instanceof Error) {
       const wrapped = new SpiritError(err.message, step, { cause: err });
+      const usage = Reflect.get(err, 'usage');
+      if (isCompletionUsage(usage)) wrapped.usage = usage;
       wrapped.stack = err.stack;
       return wrapped;
     }
@@ -224,13 +258,13 @@ export const Spirits = {
     RuntimeConversationSchema.parse(input.conversation);
     RuntimeMessageSchema.array().parse(input.messages);
     RuntimeMessageSchema.parse(input.message);
+    const conversationBefore = snapshotState(input.conversation);
+    const messagesBefore = snapshotState(input.messages);
+    const messageBefore = snapshotState(input.message);
+    const contextBefore = snapshotState({ ...input.context });
     const {
       customer,
       config,
-      message: messageBefore,
-      context: contextBefore,
-      messages: messagesBefore,
-      conversation: conversationBefore,
       parser,
       contextualizer,
       workflow,
@@ -349,13 +383,14 @@ export const Spirits = {
       (typeof m.content !== 'string' || m.content.trim() === '');
 
     const updateConversation = (previousConversation, conversationUpdates, note) => {
+      const next = mergeRuntimeConversationPatch(previousConversation, conversationUpdates);
+      if ('workflow' in conversationUpdates) {
+        conversationUpdates = { ...conversationUpdates, workflow: next.workflow };
+      }
       const _note = [`Updated conversation fields`, note].filter(Boolean).join(', ')
       progress(`${_note}: ${JSON.stringify(Object.keys(conversationUpdates))}`, 'info', 'UPDATE_CONVERSATION', conversationUpdates);
       emitUpdateConversation(conversationUpdates);
-      return {
-        ...previousConversation,
-        ...conversationUpdates
-      };
+      return next;
     };
 
     const updateContext = (previousContext, newContext, note) => {
@@ -377,94 +412,43 @@ export const Spirits = {
       return _userMessages[_userMessages.length - 1];
     };
 
-    const lockConversation = (_conversation, reason) => {
+    const lockConversation = (_conversation, reason, code) => {
+      if (_conversation.locked) return _conversation;
       return updateConversation(
         _conversation,
-        { locked: true, lockedReason: _conversation.lockedReason || reason || 'Unknown' },
+        { locked: true, lockedReason: reason || 'Unknown', ...(code ? { lockCode: code } : {}) },
         'lock conversation'
       );
     };
 
-    const incrementLockAttempt = (_conversation, _config) => {
-      const max = _config?.maxLockAttempts || 3;
-      const prev = typeof _conversation.lockAttempts === "number" ? _conversation.lockAttempts : 0;
-      const next = prev + 1;
-
-      /** @type {any} */
+    const incrementLockAttempt = () => {
+      if (conversation.locked) return conversation;
+      const max = config?.maxLockAttempts ?? 3;
+      const next = (conversation.lockAttempts ?? 0) + 1;
       const patch = { lockAttempts: next };
 
       if (next > max) {
         patch.locked = true;
+        patch.lockCode = 'max_lock_attempts';
         patch.lockedReason = `Max lock attempts exceeded (${next} > ${max})`;
       }
-      const updated = updateConversation(_conversation, patch, 'increment lock');
-      return {updated, patch}
-    };
-
-    const _addInstruction = (
-      instruction,
-      _messages,
-      _conversation,
-      _config,
-      previousLockAttempt,
-      id
-    ) => {
-      const systemMessages = _messages.filter(m => m.role === 'system');
-      const lastSystemMessage = systemMessages[systemMessages.length - 1];
-      let addedMessage = false;
-      let changedConversation = [];
-
-      // If instruction does not equal previous system message, add it, otherwise lock attempt
-      if (!lastSystemMessage || instruction !== lastSystemMessage.content) {
-        if (typeof instruction !== 'string' || instruction.trim() === '') {
-          progress('Empty system instruction blocked', 'error', 'EMPTY_SYSTEM_MESSAGE', {
-            instruction,
-            instructionId: id,
-          });
-        } else {
-          const appended = pushMessage(_messages, {
-            id,
-            role: "system",
-            content: instruction,
-            time: new Date().toISOString(),
-          });
-          emitAddMessage(appended);
-          addedMessage = true;
-        }
-      } else {
-        // Handle repeated instruction
-        // Increment lock attempt if instructions are repeated and we haven't already incremented lock attempt (for example if a forward is provided)
-        if (previousLockAttempt === (_conversation.lockAttempts || 0)) {
-          const {updated, patch} = incrementLockAttempt(_conversation, _config);
-          _conversation = updated;
-          changedConversation = Object.keys(patch);
-        }
-      }
-      return {
-        conversation: _conversation,
-        messages: _messages,
-        addedMessage,
-        changedConversation
-      };
+      return updateConversation(conversation, patch, 'increment lock');
     };
 
     let instructionsAdded = 0;
-    const addInstruction = (instruction, previousLockAttempt, id = idGenerator('sys')) => {
-      const {
-        conversation: newConversation,
-        messages: newMessages,
-        addedMessage,
-        changedConversation
-      } = _addInstruction(instruction, messages, conversation, config, previousLockAttempt, id);
-      conversation = newConversation;
-      messages = newMessages;
-      if (addedMessage) {
-        instructionsAdded++;
-        progress(`Added ${instructionsAdded} instruction${instructionsAdded === 1 ? '' : 's'}`, 'info', 'ADD_MESSAGE', newMessages[newMessages.length - 1]);
+    const addInstruction = (instruction, id = idGenerator('sys')) => {
+      const lastSystemMessage = messages.findLast(m => m.role === 'system');
+      if (lastSystemMessage && instruction === lastSystemMessage.content) return;
+      if (typeof instruction !== 'string' || instruction.trim() === '') {
+        progress('Empty system instruction blocked', 'error', 'EMPTY_SYSTEM_MESSAGE', {
+          instruction, instructionId: id,
+        });
+        return;
       }
-      if (changedConversation.length) {
-        progress(`Updated conversation fields: ${JSON.stringify(changedConversation)}`, 'info', 'UPDATE_CONVERSATION', newConversation);
-      }
+      const appended = pushMessage(messages, { id, role: 'system', content: instruction, time: new Date().toISOString() });
+      emitAddMessage(appended);
+      instructionsAdded++;
+      progress(`Added ${instructionsAdded} instruction${instructionsAdded === 1 ? '' : 's'}`, 'info', 'ADD_MESSAGE', appended);
     };
 
     const onStatus = (statusType, completeOrError = true) => {
@@ -544,7 +528,7 @@ export const Spirits = {
     }
     message.context = parsePayload.context;
     message.entities = parsePayload.entities;
-    const index = messages.findIndex(m => messageKey(m) === messageKey(message) || m.id === message.id);
+    const index = messages.findIndex(m => m.id === message.id);
     if (index === -1) {
       // Message is not in messages array, add it with parsed info
       const _message = {
@@ -587,27 +571,14 @@ export const Spirits = {
       progress(`updated ${id} message fields ${JSON.stringify(Object.keys(updatedFields))}`, 'info', 'UPDATE_MESSAGE', message);
     }
     // If this is the first user message, then update conversations intent
-    const previousUserMessages = messages.filter(m => m.role === 'customer' && m.content !== message.content);
+    const previousUserMessages = messages.filter(m => m.role === 'customer' && m.id !== message.id);
     if (!conversation.intent || (previousUserMessages.length === 0 && parsePayload.intent)) {
       conversation = updateConversation(conversation, {
         intent: parsePayload.intent,
         intentScore: parsePayload?.intentScore || 0,
       }, 'intent mapping');
     }
-    const oldKeyCount = Object.keys(context).length;
     context = updateContext(context, parsePayload.context);
-    const newKeyCount = Object.keys(context).length;
-
-    if (!conversation.locked && (newKeyCount > oldKeyCount)) {
-      // Reset lock attempts
-      conversation = updateConversation(conversation, {
-        locked: false,
-        lockAttempts: 0,
-        lockedReason: '',
-      }, 'reset lock attempts');
-    }
-
-    const noNewContext = Object.keys(parsePayload.context).length === 0;
 
     // upsert parse system messages
     if (parsePayload.contextMessages.length) {
@@ -660,9 +631,16 @@ export const Spirits = {
 
     // 4. Run the workflow
     // progress('Running workflow', 'info', 'SET_PROCESSING', 'system');
-    const slots = await wrapStep(workflow({
+    // Detach retained Workflow evidence before a callback can mutate it.
+    const workflowBinding = snapshotState(conversation);
+    const priorProgression = workflowBinding.workflow?.progression;
+    const hasCompletionReferences = Object.values(conversation.workflow?.items ?? {})
+      .some(step => step.completionMessageIds !== undefined);
+    const workflowConversation = conversation.workflow?.failure || hasCompletionReferences || priorProgression
+      ? snapshotState(conversation) : conversation;
+    const slots = await wrapStep(invokeWorkflow({
       messages,
-      conversation,
+      conversation: workflowConversation,
       context,
       message,
       agent: persona,
@@ -673,22 +651,56 @@ export const Spirits = {
         initial: conversation.intent || null
       },
       stagnationCount: conversation.lockAttempts || 0
-    }), 'workflow')
-      .then((res) => Array.isArray(res) ? res : [res])
-      .then((slots) => slots.reduce((accumulator, slot) => {
-        if ('toJSON' in slot) {
-          const slotJson = slot.toJSON();
-          accumulator.push(...(Array.isArray(slotJson) ? slotJson : [slotJson]));
-        } else {
-          accumulator.push(slot);
-        }
-        return accumulator;
-      }, []));
-    for (const slot of slots) {
+    }, workflow), 'workflow')
+      .then((res) => Array.isArray(res) ? res : [res]);
+    // Use parsed evidence and keep the raw slots for in-process draft options
+    // such as message.transform. Middleware admits external reports first.
+    const validatedSlots = RuntimeWorkflowResponseSchema.parse(slots);
+    const events = validatedSlots.find(slot => slot.progression !== undefined)?.progression.events;
+
+    // Preflight the entire batch before any failure callback or slot side effect.
+    // Validate against the captured binding and the current callback state: a
+    // callback's mutable event cannot select a different Workflow for a command.
+    let retained = mergeRuntimeConversationPatch(workflowBinding, workflowConversation);
+    const failureCommands = slots.filter(slot => slot.workflowFailure !== undefined)
+      .map(slot => {
+        const command = validateWorkflowFailureCommand(slot.workflowFailure, workflowBinding);
+        validateWorkflowFailureCommand(command, retained);
+        return command;
+      });
+    const failureCommand = failureCommands[0];
+    if (failureCommands.some(command => command.code !== failureCommand.code || command.reason !== failureCommand.reason)) {
+      throw new Error('Conflicting Workflow failure commands in one batch');
+    }
+    if (failureCommand) {
+      retained = mergeRuntimeConversationPatch(retained, { workflow: {
+        ...retained.workflow,
+        failure: { code: failureCommand.code, reason: failureCommand.reason }
+      } });
+    }
+    const {progression, stepAdvanced} = events
+      ? updateWorkflowProgression(priorProgression, events)
+      : {progression: priorProgression, stepAdvanced: false};
+    if (progression !== undefined) retained.workflow = { ...retained.workflow, progression };
+    // Identical repetitions (within a batch or on later turns) create no new
+    // outcome patch. A legitimate checklist change still carries its failure.
+    if (!isDeepStrictEqual(workflowBinding.workflow, retained.workflow)) {
+      conversation = updateConversation(conversation, { workflow: retained.workflow },
+        failureCommand ? 'record explicit Workflow failure' : 'retain private Workflow state');
+    }
+    for (const slot of validatedSlots) {
       hasUsage = addCompletionUsage(usage, slot?.usage) || hasUsage;
+      if (slot.contextUpsert) context = updateContext(context, slot.contextUpsert);
     }
 
-    const hasNoInstructions = slots.every(s => !s.instructions || (Array.isArray(s.instructions) && s.instructions.length === 0));
+    if (validatedSlots.some(slot => slot.resetIntent) && !validatedSlots.some(slot => slot.forward)) {
+      conversation = updateConversation(conversation, {
+        intent: null, intentScore: null, lockAttempts: 0,
+      }, 'reset conversation intent');
+    } else if (!stepAdvanced && isDeepStrictEqual(contextBefore, context)) {
+      conversation = incrementLockAttempt();
+    }
+
     const hasNoCustomMessage = slots.every(s => !s.message);
     const messagesToTransform = slots.reduce((acc, slot, index) => {
       const m = slot?.message;
@@ -714,8 +726,8 @@ export const Spirits = {
       }
 
       // only include those explicitly requesting transform
-      if (!adjusted.transform) {
-        adjusted.ignoreTransform = true;
+      if (adjusted.ignoreTransform === undefined) {
+        adjusted.ignoreTransform = !adjusted.transform;
       }
 
       // set contentGenerated correctly for manual slot messages
@@ -742,21 +754,8 @@ export const Spirits = {
       acc.push(adjusted);
       return acc;
     }, []);
-    enforceMonotonicWithEmits(messagesToTransform, 1);
+    enforceMonotonicInPlace(messagesToTransform, 1);
 
-    const previousLockAttempt = conversation.lockAttempts || 0; // Used to track
-
-    if (hasNoInstructions && noNewContext) {
-      conversation = incrementLockAttempt(conversation, config).updated;
-    } else {
-      conversation = updateConversation(conversation, {
-        lockAttempts: 0,
-        locked: false,
-        lockedReason: '',
-      }, 'reset lock');
-    }
-
-    let resettedIntent = false;
     let _forward;
     let _forwardNote;
 
@@ -768,11 +767,6 @@ export const Spirits = {
       forwardNote,
       instructions,
       removeInstructions,
-      message: manualMessage,
-      scheduled,
-      resetIntent,
-      secondsDelay,
-      contextUpsert,
       anticipate,
       followup: slotFollowup,
       entityContextUpsert: slotEntityContextUpsert,
@@ -788,26 +782,30 @@ export const Spirits = {
           for (let i = 0; i < anticipate.length; i++) {
             const { keywords, ..._slot } = anticipate[i];
             const slotId = `${i}`;
-            slots[slotId] = _slot;
+            slots[slotId] = [_slot];
             map.push({
               slot: slotId,
               keywords
             });
           }
           conversation = updateConversation(conversation, {
-            type: 'literal',
-            slots,
-            map
+            anticipate: {
+              type: 'literal',
+              slots,
+              map
+            }
           }, 'anticipation slots');
         } else if ('yes' in anticipate && 'no' in anticipate && 'did' in anticipate) {
           // "did" anticipation
           conversation = updateConversation(conversation, {
-            type: 'did',
-            slots: {
-              yes: anticipate.yes,
-              no: anticipate.no
-            },
-            did: anticipate.did
+            anticipate: {
+              type: 'did',
+              slots: {
+                yes: [anticipate.yes],
+                no: [anticipate.no]
+              },
+              did: anticipate.did
+            }
           }, 'anticipation slots');
         } else {
           throw new Error(`Invalid anticipate payload "${JSON.stringify(anticipate)}"`);
@@ -887,17 +885,17 @@ export const Spirits = {
       // Insert instructions context
       if (instructions) {
         if (typeof instructions === 'string') {
-          addInstruction(instructions, previousLockAttempt);
+          addInstruction(instructions);
         } else if (Array.isArray(instructions)) {
           for (const instruction of instructions) {
             if (typeof instruction === 'string') {
-              addInstruction(instruction, previousLockAttempt);
+              addInstruction(instruction);
             } else {
-              addInstruction(instruction.content, previousLockAttempt, instruction.id);
+              addInstruction(instruction.content, instruction.id);
             }
           }
         } else if (typeof instructions === 'object' && 'content' in instructions) {
-          addInstruction(instructions.content, previousLockAttempt, instructions.id);
+          addInstruction(instructions.content, instructions.id);
         } else {
           throw new Error(`SpiritsError: instructions must be a string or array or {content: "<instruction>"}, got: ${JSON.stringify(
             instructions)}`);
@@ -920,68 +918,13 @@ export const Spirits = {
         }
       }
 
-      // @TODO this logic is now handled at messagesToTransform's initialization, maybe move back down here
-      // if (manualMessage) {
-
-      //   /** @type {import('@scout9/app').RuntimeMessage} */
-      //   let manualMessageObj = {
-      //     id: idGenerator('persona'),
-      //     role: 'agent', // @TODO switch role to persona
-      //     content: '',
-      //     time: new Date().toISOString()
-      //   };
-      //   if (typeof manualMessage === 'object') {
-      //     Object.assign(manualMessageObj, manualMessage);
-      //     manualMessageObj.role = 'agent';
-      //     manualMessageObj.time = new Date().toISOString();
-      //   } else if (typeof manualMessage === 'string') {
-      //     manualMessageObj.content = manualMessage;
-      //   } else {
-      //     throw new Error('Manual message must be of type "string" or "DirectMessage"');
-      //   }
-
-      //   if (scheduled) {
-      //     manualMessageObj.time = new Date(scheduled * 1000).toISOString();
-      //     manualMessageObj.scheduled = manualMessageObj.time;
-      //   } else if (secondsDelay) {
-      //     const now = new Date();
-      //     now.setSeconds(now.getSeconds() + secondsDelay);
-      //     manualMessageObj.time = now.toISOString();
-      //     manualMessageObj.delayInSeconds = secondsDelay;
-      //   }
-      //   // @TODO should we mark this as ignored transform?
-      //   manualMessageObj.ignoreTransform = true;
-      //   messagesToTransform.push(manualMessageObj);
-      //   progress('Added manual message', 'info', 'ADD_MESSAGE', messagesToTransform[messagesToTransform.length - 1]);
-      // }
-
-      if (contextUpsert) {
-        context = updateContext(context, contextUpsert);
-      }
-
-      if (resetIntent) {
-        resettedIntent = true;
-      }
-
     }
 
     enforceMonotonicWithEmits(messages, 1);
 
-    if (resettedIntent && !_forward) {
-      conversation = updateConversation(conversation, {
-        intent: null,
-        intentScore: null,
-        locked: false,
-        lockedReason: '',
-        lockAttempts: 0,
-      }, 'reset conversation intent');
-    }
-
     // 5. Generate response
-    // If conversation previously locked, don't generate
-    if (!input.conversation.locked) {
-      // If conversation is newly locked, don't generate, unless instructions were provided and no custom messages were provided
-      if ((!conversation.locked || !hasNoInstructions) && !!hasNoCustomMessage) {
+    if (!conversation.locked) {
+      if (hasNoCustomMessage) {
         try {
           // progress('Generating message', 'info', 'SET_PROCESSING', 'system');
 
@@ -991,12 +934,10 @@ export const Spirits = {
             persona,
             context,
             llm: config.llm,
-            pmt: config.pmt
+            pmt: config.pmt,
+            actions: [...new Set(_tasks ?? [])]
           };
 
-          if (!!_tasks && Array.isArray(_tasks) && !!_tasks.length) {
-            generatorInput.tasks = _tasks;
-          }
           const generatorPayload = await wrapStep(generator(generatorInput), 'generate');
           hasUsage = addCompletionUsageFromPayload(usage, generatorPayload) || hasUsage;
           if (!generatorPayload.send) {
@@ -1016,9 +957,6 @@ export const Spirits = {
             );
           } else {
             // Check if already had message
-            const agentMessages = messages.filter(m => m.role === 'agent');
-            const lastAgentMessage = agentMessages[agentMessages.length - 1];
-
             // Build addedMessages from generatorPayload.messages
             const addedMessages = (generatorPayload?.messages ?? [])
               .map((message) => {
@@ -1047,22 +985,22 @@ export const Spirits = {
                   role: message.role,
                   content: message.content,
                   contentGenerated: message.content,
-                  id: idGenerator(message.role),
+                  id: message.id ?? idGenerator(message.role),
                   time: nextMonotonicIso(messages, isoTime, 1),
                 };
 
-                // Copy any other non-nullish fields without overwriting base
+                // Retain provided optional fields, including meaningful private nulls.
                 return Object.entries(message).reduce((acc, [key, value]) => {
-                  if (!Object.prototype.hasOwnProperty.call(acc, key) && value != null) {
+                  if (!Object.prototype.hasOwnProperty.call(acc, key) && value !== undefined) {
                     acc[key] = value;
                   }
                   return acc;
                 }, base);
               })
-              // De-dupe by content (change the key if you want stricter uniqueness)
+              // Repeated IDs are one record; equal text is not identity.
               .reduce(
                 (acc, msg) => {
-                  const key = messageKey(msg);
+                  const key = msg.id;
                   if (!acc.seen.has(key)) {
                     acc.seen.add(key);
                     acc.items.push(msg);
@@ -1080,16 +1018,16 @@ export const Spirits = {
                 { seen: new Set(), items: [] }
               ).items;
 
-            enforceMonotonicWithEmits(addedMessages, 0.005);
+            enforceMonotonicInPlace(addedMessages, 0.005);
 
             logToolPairingIssues([...messages, ...addedMessages], 'post-dedupe');
 
 
-            if (lastAgentMessage && lastAgentMessage.content && addedMessages.some((message) => message.content === lastAgentMessage.content)) {
+            if (addedMessages.some(message => messages.some(existing => existing.id === message.id))) {
               // Error should not have happened
-              conversation = lockConversation(conversation, 'Duplicate message');
+              conversation = lockConversation(conversation, 'Duplicate Message ID');
             } else {
-              enforceMonotonicWithEmits(messagesToTransform, 0.005);
+              enforceMonotonicInPlace(messagesToTransform, 0.005);
               for (const newMessage of addedMessages) {
                 // messages.push(newMessage); switched to push to messages after transform is complete
                 pushMessage(messagesToTransform, {
@@ -1116,76 +1054,45 @@ export const Spirits = {
         } catch (e) {
           onError(e);
           console.error(`Spirits: Locking conversation, error generating response: ${e.message}`);
-          conversation = lockConversation(conversation, 'API: ' + e.message);
+          conversation = lockConversation(conversation, 'API: ' + e.message, 'runtime_error');
         }
       } else {
         onStatus('generate', 'ignored');
       }
 
-      // For manual messages to transform
-      if (messagesToTransform.length && transformer) {
+      // Batch callbacks preserve correlation. Entirely skipped batches need no
+      // transformer/provider invocation (the server PMT batch rejects those).
+      if (messagesToTransform.length) {
         try {
-          const transformResponse = await wrapStep(transformer({
-            // message: messagesToTransform,
-            addedMessages: messagesToTransform.map(toPublicMessage),
-            persona,
-            customer: customer.id,
-            messages: messages.map(toPublicMessage),
-            context
-          }), 'transform');
-          hasUsage = addCompletionUsageFromPayload(usage, transformResponse) || hasUsage;
-
-          // @TODO check for duplicates, or have already sent the message
-          const transformedMessages =
-            transformResponse.messages?.length
-              ? transformResponse.messages
-              : [{ role: 'agent', content: transformResponse.message }];
-
-              const appendedList = [];
-          for (const message of transformedMessages) {
-            // A public transformer echoes only its projection. Retain the
-            // corresponding internal metadata when its Message ID is unchanged.
-            const prior = message.id ? messagesToTransform.find(m => m.id === message.id) : undefined;
-            const adjusted = {
-              id: idGenerator('agent'),
-              role: 'agent',
-              time: new Date().toISOString(),
-              ...prior,
-              ...message,
-            };
-
-            if (adjusted.role === 'agent' && adjusted.content && !adjusted.ignoreTransform && !adjusted.tool_calls) {
-              const prior = messagesToTransform.find((m) => m.id === message.id);
-              if (prior) {
-                adjusted.contentGenerated = prior.content;        // BEFORE (original)
-                adjusted.contentTransformed = adjusted.content;   // AFTER (transformed)
-              } else {
-                // fallback if transformer changed ids
-                adjusted.contentGenerated = adjusted.contentGenerated ?? adjusted.content;
-                adjusted.contentTransformed = adjusted.contentTransformed ?? adjusted.content;
-              }
-            }
-
-            if (adjusted.role === 'agent' && adjusted.content && !adjusted.ignoreTransform && !adjusted.tool_calls && !adjusted.contentTransformed) {
-              progress('missing contentTransformed on a generated message', 'warn', undefined, adjusted);
-              adjusted.contentTransformed = adjusted.content;
-            }
-
-            const appended = pushMessage(messages, adjusted);
-            appendedList.push(appended);
-            emitAddMessage(appended);
+          const ordered = [...messages];
+          for (const pending of messagesToTransform) {
+            pending.time = nextMonotonicIso(ordered, pending.time, 1);
+            ordered.push(pending);
           }
-
-          progress(`Added ${appendedList.length} persona message${appendedList.length === 1 ? '' : 's'}`, "info", "ADD_MESSAGES", appendedList);
-
+          const transformResponse = messagesToTransform.some(isTransformableMessage)
+            ? await wrapStep(transformer({
+              addedMessages: messagesToTransform.map(toPublicMessage),
+              persona,
+              customer: customer.id ?? conversation.$customer,
+              messages: messages.map(toPublicMessage),
+              context
+            }), 'transform')
+            : { messages: messagesToTransform };
+          hasUsage = addCompletionUsageFromPayload(usage, transformResponse) || hasUsage;
+          const transformedMessages = reconcileTransformedMessages(transformResponse, messagesToTransform);
+          for (const transformed of transformedMessages) {
+            // The records already have normalized times and stable identities.
+            // Transformation must not retime/reidentify attachments or receipts.
+            messages.push(transformed);
+            emitAddMessage(transformed);
+          }
+          progress(`Added ${transformedMessages.length} persona messages`, 'info', 'ADD_MESSAGES', transformedMessages);
         } catch (e) {
+          hasUsage = addCompletionUsageFromPayload(usage, e) || hasUsage;
           console.error(`Spirits: Locking conversation, error transforming response: ${e.message}`);
-          conversation = lockConversation(conversation, 'API: ' + e.message);
+          conversation = lockConversation(conversation, 'API: ' + e.message, 'runtime_error');
           onError(e);
         }
-      } else if (messagesToTransform.length) {
-        console.warn(`Spirits: No transformer provided`);
-        onStatus('transform', 'ignored');
       } else {
         onStatus('transform', 'ignored');
       }
@@ -1210,21 +1117,21 @@ export const Spirits = {
     return {
       conversation: {
         before: conversationBefore,
-        after: conversation,
+        after: snapshotState(conversation),
         forward: _forward || null,
         forwardNote: _forwardNote ?? null
       },
       messages: {
         before: messagesBefore,
-        after: messages
+        after: snapshotState(messages)
       },
       message: {
         before: messageBefore,
-        after: message
+        after: snapshotState(message)
       },
       context: {
         before: contextBefore,
-        after: context
+        after: snapshotState(context)
       },
       followup,
       entityContextUpsert,

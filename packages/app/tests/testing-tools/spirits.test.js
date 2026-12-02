@@ -615,14 +615,14 @@ describe("Spirits.customer (strict)", () => {
     guard.restore();
   });
 
-  test("dedupe removes true duplicate agent messages (same role/content)", async () => {
+  test("dedupe removes repeated Message IDs rather than conflating equal text", async () => {
     const guard = installConsoleGuards();
 
     const generator = jest.fn(async () => ({
       send: true,
       messages: [
-        { role: "agent", content: "DUPLICATE_ME", time: nowIso() },
-        { role: "agent", content: "DUPLICATE_ME", time: nowIso() },
+        { id: 'duplicate_reply', role: "agent", content: "DUPLICATE_ME", time: nowIso() },
+        { id: 'duplicate_reply', role: "agent", content: "DUPLICATE_ME", time: nowIso() },
       ],
     }));
 

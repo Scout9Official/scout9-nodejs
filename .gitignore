@@ -35,3 +35,13 @@ examples-archived2
 deploy.sh
 
 .test-tmp/
+
+
+# Local coordination and working notes at any depth
+__notes__/
+
+# Local task notes (alternate requested directory)
+/__notes_/
+
+# Patrick-specific local agent configuration
+/AGENTS_LOCAL.md

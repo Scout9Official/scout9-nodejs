@@ -17,7 +17,7 @@ type TypedLogger = Assert<Equal<IsAny<Input['progress']>, false>>;
 type LoggerSignature = Assert<Equal<NonNullable<Input['progress']>, StatusCallback>>;
 type NoStoredProgress = Assert<'progress' extends keyof ConversationData ? false : true>;
 type PublicBoundary = Assert<'workflow' extends keyof Conversation ? false : true>;
-type Verdict = Assert<Equal<ConversationWorkflow['items'][string]['applicable'], boolean | undefined>>;
+type Verdict = Assert<Equal<NonNullable<ConversationWorkflow['items']>[string]['applicable'], boolean | undefined>>;
 type TypedWorkflow = Assert<Equal<IsAny<ConversationWorkflow>, false>>;
 type RuntimeState = Assert<Equal<WorkflowEvent['conversation'], RuntimeConversation>>;
 type SchemaState = Assert<Equal<z.infer<typeof WorkflowEventSchema>['conversation']['workflow'], ConversationWorkflow | undefined>>;
@@ -56,12 +56,17 @@ logger(42);
 logger('message', 'debug');
 
 const onUpdate: NonNullable<CustomerSpiritStateCallbacks['onUpdateConversation']> = patch => {
-  const verdict: boolean | undefined = patch.workflow?.items.step.applicable;
+  const verdict: boolean | undefined = patch.workflow?.items?.step.applicable;
 };
 onUpdate({ workflow: { value: 0, complete: false, items: {
   step: { order: 0, content: 'Synthetic', complete: true, applicable: false },
   legacy: { order: 1, content: 'Legacy', complete: true }
 } } });
+onUpdate({ workflow: { progression: [{ workflowId: 'rental', occurrenceId: 'quote-a', status: 'started' }] } });
+// @ts-expect-error A progression-only record cannot supply a partial checklist.
+onUpdate({ workflow: { value: 0, progression: [{ workflowId: 'rental', occurrenceId: 'quote-a', status: 'started' }] } });
+// @ts-expect-error A saved progression snapshot must include an occurrence.
+onUpdate({ workflow: { progression: [] } });
 const parsed: RuntimeConversation = RuntimeConversationSchema.parse({});
 const privateMessage: RuntimeMessage = RuntimeMessageSchema.parse({});
 const publicMessage: Message = toPublicMessage(privateMessage);

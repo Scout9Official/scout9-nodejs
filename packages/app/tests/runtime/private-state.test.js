@@ -45,12 +45,14 @@ test('Scout9Test.send runs with injected API callbacks and preserves private pla
     parse: jest.fn(async () => ({ data: await input.parser() })),
     contextualize: jest.fn(async () => ({ data: [] })),
     generate: jest.fn(async request => ({ data: await input.generator(request) })),
-    transform: jest.fn(async request => ({ data: await input.transformer(request) }))
+    transform: jest.fn(async request => ({ data: { message: `${request.message} transformed` } }))
   };
   const app = jest.fn(async event => {
     expect(event.conversation.forwardedResponse).toEqual(input.conversation.forwardedResponse);
     expect(event.messages[0].workflowResults).toEqual(input.message.workflowResults);
-    return { instructions: 'Synthetic instruction' };
+    return [{ instructions: 'Synthetic instruction' }, {progression:{events:[
+      {eventId:'report-only-event',occurrenceId:'one',workflowId:'rental',status:'started'}
+    ]}}];
   });
   const runner = new Scout9Test({
     api, app, project: { ...input.config, commands: [] },
@@ -63,10 +65,12 @@ test('Scout9Test.send runs with injected API callbacks and preserves private pla
     expect(app).toHaveBeenCalledTimes(1);
     expect(api.contextualize).toHaveBeenCalledTimes(1);
     expect(api.transform).toHaveBeenCalledTimes(1);
-    expect(result.conversation.after.workflow).toEqual(input.conversation.workflow);
+    expect(result.conversation.after.workflow).toEqual({ ...input.conversation.workflow,
+      progression: [{ workflowId: 'rental', occurrenceId: 'one', status: 'started' }] });
     expect(runner.messages[0].workflowResults).toEqual(input.message.workflowResults);
     expect(api.contextualize.mock.calls[0][0].conversation).not.toHaveProperty('workflow');
     expect(api.generate.mock.calls[0][0].messages[0]).not.toHaveProperty('workflowResults');
+    expect(JSON.stringify(api.generate.mock.calls[0][0])).not.toContain('report-only-event');
   } finally {
     if (previousGlobal === undefined) delete globalThis.SCOUT9;
     else globalThis.SCOUT9 = previousGlobal;
@@ -89,6 +93,7 @@ test('standalone test helper entry points retain runtime input internally and pr
   const request = api.generate.mock.calls[0][0];
   expect(request.messages[0]).not.toHaveProperty('workflowResults');
   expect(request).not.toHaveProperty('convo');
+  expect(request.actions).toEqual([]);
   expect(request.customerIdOrPhoneOrEmail).toBe(input.conversation.$customer);
   await runner.generate();
   expect(api.generate).toHaveBeenCalledTimes(2);
@@ -146,12 +151,15 @@ test('actual Spirits entry preserves private state and callbacks while REST call
   }
 });
 
-test('public runPlatform request excludes private state without mutating the internal snapshot', async () => {
+test('public runPlatform excludes private input and projects App progression out of replies', async () => {
   const input = privateRuntimeEvent();
   const snapshot = clone(input);
-  const request = jest.spyOn(Scout9Api.prototype, 'runPlatform').mockResolvedValue({ data: { instructions: 'Synthetic' } });
+  const request = jest.spyOn(Scout9Api.prototype, 'runPlatform').mockResolvedValue({data: [
+    {instructions: 'Synthetic'},
+    {message: 'Reply', progression: {events: [{eventId: 'start', occurrenceId: 'one', workflowId: 'rental', status: 'started'}]}}
+  ]});
   try {
-    await run(input);
+    expect(await run(input, {credential:{key:'synthetic-user-key'}})).toEqual([{instructions: 'Synthetic'}, {message: 'Reply'}]);
     const output = request.mock.calls[0][0];
     expect(output.conversation).not.toHaveProperty('workflow');
     expect(output.conversation).not.toHaveProperty('forwardedResponse');

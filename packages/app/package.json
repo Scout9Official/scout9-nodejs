@@ -1,6 +1,6 @@
 {
   "name": "@scout9/app",
-  "version": "1.0.0-alpha.1.1.5",
+  "version": "1.0.0-alpha.1.1.9",
   "description": "Build and deploy your Scout9 Persona Model workflow",
   "publishConfig": {
     "access": "public",
@@ -13,7 +13,7 @@
   "scripts": {
     "pretest:generate": "npm run build-no-test",
     "test:generate": "npx rimraf src-test && echo \"Generate a new test project\" && npm create scout9@latest src-test",
-    "posttest:generate": "node scripts/test-project-build.js && node scripts/test-project-sync.js",
+    "posttest:generate": "node scripts/test-project-build.js",
     "pretest": "node scripts/test-project-build.js",
     "test": "node --experimental-vm-modules ../../node_modules/.bin/jest --detectOpenHandles --forceExit",
     "test:types": "tsc --noEmit && tsc -p tests/types/tsconfig.json",
@@ -28,6 +28,7 @@
   },
   "type": "module",
   "bin": {
+    "opp": "scout9-app.js",
     "scout9": "scout9-app.js"
   },
   "files": [
@@ -79,8 +80,10 @@
     "@types/jest": "^29.5.11",
     "babel-jest": "^29.7.0",
     "babel-preset-minify": "^0.5.2",
+    "decompress": "^4.2.1",
     "dts-buddy": "^0.4.3",
     "jest": "^29.7.0",
+    "node-fetch": "^3.3.2",
     "rollup": "^2.79.1",
     "rollup-plugin-babel": "^4.4.0",
     "typescript": "^5.3.3",
@@ -89,20 +92,16 @@
   "dependencies": {
     "archiver": "^6.0.1",
     "body-parser": "^1.20.2",
-    "compression": "^1.7.4",
-    "decompress": "^4.2.1",
     "dotenv": "^16.3.1",
     "fast-xml-parser": "^4.3.5",
     "glob": "^10.3.10",
     "graphql-request": "^6.1.0",
+    "js-yaml": "^4.3.2",
     "kleur": "^4.1.5",
     "log-update": "^6.0.0",
     "moment": "^2.29.4",
-    "node-fetch": "^3.3.2",
     "polka": "^0.5.2",
     "sade": "^1.8.1",
-    "sirv": "^2.0.4",
-    "ws": "^8.18.0",
     "zod": "^3.22.4",
     "zod-validation-error": "^3.4.0"
   },
@@ -111,5 +110,8 @@
   },
   "engines": {
     "node": ">=18.13"
+  },
+  "optionalDependencies": {
+    "@napi-rs/keyring": "2.1.2"
   }
 }

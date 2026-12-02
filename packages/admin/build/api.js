@@ -3,7 +3,7 @@
 /* eslint-disable */
 /**
  * Scout9 API
- * Scout9 APIs for managing Scout9 users and conversations with your Scout9 agents
+ * Scout9 APIs for managing Scout9 users and conversations. Protected routes accept a single Authorization Bearer credential. Firebase ID tokens identify the User. Select an Organization with X-Organization-Id, or the Organization or business ID in a request body that provides that field. The explicit body selector takes precedence. An opp_sk_ key binds both the Organization and User.
  *
  * The version of the OpenAPI document: 1.0.0-alpha.0.0.9
  *
@@ -16,8 +16,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.LlmConfigOneOf6AllOfModelEnum = exports.LlmConfigOneOf6AllOfEngineEnum = exports.LlmConfigOneOf6ModelEnum = exports.LlmConfigOneOf6EngineEnum = exports.LlmConfigOneOf5AllOfModelEnum = exports.LlmConfigOneOf5AllOfEngineEnum = exports.LlmConfigOneOf5ModelEnum = exports.LlmConfigOneOf5EngineEnum = exports.LlmConfigOneOf4AllOfModelEnum = exports.LlmConfigOneOf4AllOfEngineEnum = exports.LlmConfigOneOf4ModelEnum = exports.LlmConfigOneOf4EngineEnum = exports.LlmConfigOneOf3AllOfModelEnum = exports.LlmConfigOneOf3AllOfEngineEnum = exports.LlmConfigOneOf3ModelEnum = exports.LlmConfigOneOf3EngineEnum = exports.LlmConfigOneOf2AllOfModelEnum = exports.LlmConfigOneOf2AllOfEngineEnum = exports.LlmConfigOneOf2ModelEnum = exports.LlmConfigOneOf2EngineEnum = exports.LlmConfigOneOf1AllOfModelEnum = exports.LlmConfigOneOf1AllOfEngineEnum = exports.LlmConfigOneOf1ModelEnum = exports.LlmConfigOneOf1EngineEnum = exports.LlmConfigOneOfModelEnum = exports.LlmConfigOneOfEngineEnum = exports.ListConversationsResponseInnerIngressEnum = exports.ListConversationsResponseInnerLockCodeEnum = exports.ListApiOperationsResponseInnerMethodEnum = exports.GetApiOperationResponseMethodEnum = exports.ForwardRequestLatestMessageRoleEnum = exports.ForwardRequestForwardOneOfModeEnum = exports.ExistenceOperator = exports.EqualityOperator = exports.ConversationWithIdIngressEnum = exports.ConversationWithIdLockCodeEnum = exports.ConversationUpdateRequestIngressEnum = exports.ConversationUpdateRequestLockCodeEnum = exports.ConversationGetResponseIngressEnum = exports.ConversationGetResponseLockCodeEnum = exports.ConversationCreateRequestIngressEnum = exports.ConversationCreateRequestLockCodeEnum = exports.ConversationContextFieldConditionOperatorEnum = exports.ConversationChannel = exports.ConversationBaseIngressEnum = exports.ConversationBaseLockCodeEnum = exports.ConversationAnticipateTypeEnum = exports.ConversationIngressEnum = exports.ConversationLockCodeEnum = exports.ApiOperationMethodEnum = void 0;
-exports.Scout9Api = exports.Scout9ApiGenerated = exports.Scout9ApiFactory = exports.Scout9ApiFp = exports.Scout9ApiAxiosParamCreator = exports.NoopApi = exports.NoopApiFactory = exports.NoopApiFp = exports.NoopApiAxiosParamCreator = exports.WorkflowResponseSlotForwardOneOfModeEnum = exports.ScheduledConversationGroupIngressEnum = exports.ScheduledConversationGroupLockCodeEnum = exports.ScheduledConversationIngressEnum = exports.ScheduledConversationLockCodeEnum = exports.ScheduleUpdateRequestIngressEnum = exports.ScheduleUpdateRequestLockCodeEnum = exports.ScheduleGroupUpdateRequestIngressEnum = exports.ScheduleGroupUpdateRequestLockCodeEnum = exports.ScheduleGroupGetResponseIngressEnum = exports.ScheduleGroupGetResponseLockCodeEnum = exports.ScheduleGroupCreateRequestIngressEnum = exports.ScheduleGroupCreateRequestLockCodeEnum = exports.ScheduleGetResponseIngressEnum = exports.ScheduleGetResponseLockCodeEnum = exports.ScheduleCreateRequestIngressEnum = exports.ScheduleCreateRequestLockCodeEnum = exports.PurposeEnum = exports.PmtTransformResponseTypeEnum = exports.PmtConfigModelEnum = exports.PmtConfigEngineEnum = exports.MessageGetResponseInnerRoleEnum = exports.MessageCreateRequestRoleEnum = exports.MessageBaseRoleEnum = exports.MessageRoleEnum = exports.MacroResultTypeEnum = exports.MacroDoesResultTypeEnum = exports.MacroDoesInputRoleEnum = exports.MacroDidResultTypeEnum = exports.MacroContextResultTypeEnum = exports.LlmConfigOneOfAllOfModelEnum = exports.LlmConfigOneOfAllOfEngineEnum = exports.LlmConfigOneOf7AllOfEngineEnum = exports.LlmConfigOneOf7EngineEnum = void 0;
+exports.LlmConfigOneOf5EngineEnum = exports.LlmConfigOneOf4AllOfModelEnum = exports.LlmConfigOneOf4AllOfEngineEnum = exports.LlmConfigOneOf4ModelEnum = exports.LlmConfigOneOf4EngineEnum = exports.LlmConfigOneOf3AllOfModelEnum = exports.LlmConfigOneOf3AllOfEngineEnum = exports.LlmConfigOneOf3ModelEnum = exports.LlmConfigOneOf3EngineEnum = exports.LlmConfigOneOf2AllOfModelEnum = exports.LlmConfigOneOf2AllOfEngineEnum = exports.LlmConfigOneOf2ModelEnum = exports.LlmConfigOneOf2EngineEnum = exports.LlmConfigOneOf1AllOfModelEnum = exports.LlmConfigOneOf1AllOfEngineEnum = exports.LlmConfigOneOf1ModelEnum = exports.LlmConfigOneOf1EngineEnum = exports.LlmConfigOneOfModelEnum = exports.LlmConfigOneOfEngineEnum = exports.ListConversationsResponseInnerIngressEnum = exports.ListConversationsResponseInnerLockCodeEnum = exports.ListApiOperationsResponseInnerMethodEnum = exports.GetApiOperationResponseMethodEnum = exports.ForwardRequestLatestMessageRoleEnum = exports.ForwardRequestForwardOneOfModeEnum = exports.ExistenceOperator = exports.EqualityOperator = exports.EntityModelParseRequestLanguageEnum = exports.EntityModelMetadataTrainingStatusEnum = exports.EntityFieldSchemaMetricsDesiredDirectionEnum = exports.EntityFieldSchemaMetricsAggregationEnum = exports.EntityFieldSchemaTypeEnum = exports.ConversationWithIdIngressEnum = exports.ConversationWithIdLockCodeEnum = exports.ConversationUpdateRequestIngressEnum = exports.ConversationUpdateRequestLockCodeEnum = exports.ConversationGetResponseIngressEnum = exports.ConversationGetResponseLockCodeEnum = exports.ConversationCreateRequestIngressEnum = exports.ConversationCreateRequestLockCodeEnum = exports.ConversationContextFieldConditionOperatorEnum = exports.ConversationChannel = exports.ConversationBaseIngressEnum = exports.ConversationBaseLockCodeEnum = exports.ConversationAnticipateTypeEnum = exports.ConversationIngressEnum = exports.ConversationLockCodeEnum = exports.AppReleaseOperationStatusEnum = exports.AppReleaseOperationKindEnum = exports.ApiOperationMethodEnum = void 0;
+exports.Scout9ApiFactory = exports.Scout9ApiFp = exports.Scout9ApiAxiosParamCreator = exports.NoopApi = exports.NoopApiFactory = exports.NoopApiFp = exports.NoopApiAxiosParamCreator = exports.WorkflowResponseSlotForwardOneOfModeEnum = exports.WorkflowProgressionEventStepStatusEnum = exports.WorkflowProgressionEventStatusEnum = exports.ScheduledConversationGroupIngressEnum = exports.ScheduledConversationGroupLockCodeEnum = exports.ScheduledConversationIngressEnum = exports.ScheduledConversationLockCodeEnum = exports.ScheduleUpdateRequestIngressEnum = exports.ScheduleUpdateRequestLockCodeEnum = exports.ScheduleGroupUpdateRequestIngressEnum = exports.ScheduleGroupUpdateRequestLockCodeEnum = exports.ScheduleGroupGetResponseIngressEnum = exports.ScheduleGroupGetResponseLockCodeEnum = exports.ScheduleGroupCreateRequestIngressEnum = exports.ScheduleGroupCreateRequestLockCodeEnum = exports.ScheduleGetResponseIngressEnum = exports.ScheduleGetResponseLockCodeEnum = exports.ScheduleCreateRequestIngressEnum = exports.ScheduleCreateRequestLockCodeEnum = exports.PurposeEnum = exports.PmtTransformResponseTypeEnum = exports.PmtConfigModelEnum = exports.PmtConfigEngineEnum = exports.MessageGetResponseInnerRoleEnum = exports.MessageCreateRequestRoleEnum = exports.MessageBaseRoleEnum = exports.MessageRoleEnum = exports.MacroResultTypeEnum = exports.MacroDoesResultTypeEnum = exports.MacroDoesInputRoleEnum = exports.MacroDidResultTypeEnum = exports.MacroContextResultTypeEnum = exports.LlmConfigOneOfAllOfModelEnum = exports.LlmConfigOneOfAllOfEngineEnum = exports.LlmConfigOneOf7AllOfEngineEnum = exports.LlmConfigOneOf7EngineEnum = exports.LlmConfigOneOf6AllOfModelEnum = exports.LlmConfigOneOf6AllOfEngineEnum = exports.LlmConfigOneOf6ModelEnum = exports.LlmConfigOneOf6EngineEnum = exports.LlmConfigOneOf5AllOfModelEnum = exports.LlmConfigOneOf5AllOfEngineEnum = exports.LlmConfigOneOf5ModelEnum = void 0;
+exports.Scout9Api = exports.Scout9ApiGenerated = void 0;
 const axios_1 = __importDefault(require("axios"));
 // Some imports not used depending on template conditions
 // @ts-ignore
@@ -30,6 +31,17 @@ exports.ApiOperationMethodEnum = {
     Put: 'put',
     Delete: 'delete',
     Patch: 'patch'
+};
+exports.AppReleaseOperationKindEnum = {
+    Deploy: 'deploy'
+};
+exports.AppReleaseOperationStatusEnum = {
+    Queued: 'queued',
+    Building: 'building',
+    Verifying: 'verifying',
+    Activating: 'activating',
+    Activated: 'activated',
+    Failed: 'failed'
 };
 exports.ConversationLockCodeEnum = {
     WorkflowStagnation: 'workflow_stagnation',
@@ -154,6 +166,37 @@ exports.ConversationWithIdIngressEnum = {
     Manual: 'manual',
     App: 'app',
     Webhook: 'webhook'
+};
+exports.EntityFieldSchemaTypeEnum = {
+    String: 'string',
+    Number: 'number',
+    Boolean: 'boolean',
+    Object: 'object',
+    Any: 'any'
+};
+exports.EntityFieldSchemaMetricsAggregationEnum = {
+    Sum: 'sum',
+    Count: 'count',
+    Min: 'min',
+    Max: 'max',
+    Average: 'average',
+    Latest: 'latest'
+};
+exports.EntityFieldSchemaMetricsDesiredDirectionEnum = {
+    Higher: 'higher',
+    Lower: 'lower',
+    Neutral: 'neutral'
+};
+exports.EntityModelMetadataTrainingStatusEnum = {
+    Pending: 'pending',
+    Training: 'training',
+    Completed: 'completed',
+    Failed: 'failed',
+    Cancelled: 'cancelled'
+};
+exports.EntityModelParseRequestLanguageEnum = {
+    En: 'en',
+    Es: 'es'
 };
 /**
  *
@@ -504,8 +547,19 @@ exports.ScheduledConversationGroupIngressEnum = {
     App: 'app',
     Webhook: 'webhook'
 };
+exports.WorkflowProgressionEventStatusEnum = {
+    Started: 'started',
+    InProgress: 'in_progress',
+    Completed: 'completed',
+    Failed: 'failed'
+};
+exports.WorkflowProgressionEventStepStatusEnum = {
+    InProgress: 'in_progress',
+    Completed: 'completed',
+    Failed: 'failed',
+    NotCompleted: 'not_completed'
+};
 exports.WorkflowResponseSlotForwardOneOfModeEnum = {
-    AfterReply: 'after-reply',
     Immediately: 'immediately'
 };
 /**
@@ -616,44 +670,6 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
     return {
         /**
          *
-         * @summary Create a new entity
-         * @param {string} type
-         * @param {string} id The unique identifier of the entity
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        addEntity: async (type, id, entityData, options = {}) => {
-            // verify required parameter 'type' is not null or undefined
-            (0, common_1.assertParamExists)('addEntity', 'type', type);
-            // verify required parameter 'id' is not null or undefined
-            (0, common_1.assertParamExists)('addEntity', 'id', id);
-            // verify required parameter 'entityData' is not null or undefined
-            (0, common_1.assertParamExists)('addEntity', 'entityData', entityData);
-            const localVarPath = `/v1/entity/{type}/{id}`
-                .replace(`{${"type"}}`, encodeURIComponent(String(type)))
-                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
-            const localVarHeaderParameter = {};
-            const localVarQueryParameter = {};
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
-            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityData, localVarRequestOptions, configuration);
-            return {
-                url: (0, common_1.toPathString)(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         *
          * @summary Gets a agent
          * @param {string} id id of entity to query
          * @param {*} [options] Override http request option.
@@ -745,8 +761,8 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         *
-         * @summary Update a agent
+         * The Firebase UID identifies the User document. Profile updates cannot change the User identity.
+         * @summary Update an agent profile
          * @param {UpdateAgentRequest} updateAgentRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -867,7 +883,7 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         *
+         * Each queued update targets the User document by Firebase UID and cannot change that identity.
          * @summary Updates multiple agents
          * @param {UpdateAgentsRequest} updateAgentsRequest
          * @param {*} [options] Override http request option.
@@ -921,31 +937,6 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
             localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(macroContextInput, localVarRequestOptions, configuration);
-            return {
-                url: (0, common_1.toPathString)(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         *
-         * @summary Get the current project configuration
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        config: async (options = {}) => {
-            const localVarPath = `/v1/config`;
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-            const localVarHeaderParameter = {};
-            const localVarQueryParameter = {};
-            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
             return {
                 url: (0, common_1.toPathString)(localVarUrlObj),
                 options: localVarRequestOptions,
@@ -1690,21 +1681,50 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         * Deletes an entity with the specified type and ID.
-         * @summary Delete an entity
-         * @param {string} type
-         * @param {string} id
+         * Deletes catalog rows, corpus, schema, published uploads, models, and search entries. Retry when an active Entity operation has finished.
+         * @summary Delete an Entity and its owned resources
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        deleteEntity: async (type, id, options = {}) => {
-            // verify required parameter 'type' is not null or undefined
-            (0, common_1.assertParamExists)('deleteEntity', 'type', type);
-            // verify required parameter 'id' is not null or undefined
-            (0, common_1.assertParamExists)('deleteEntity', 'id', id);
-            const localVarPath = `/v1/entity/{type}/{id}`
-                .replace(`{${"type"}}`, encodeURIComponent(String(type)))
-                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+        deleteCatalogEntity: async (entityId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('deleteCatalogEntity', 'entityId', entityId);
+            const localVarPath = `/v1/entities/{entityId}`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Delete one catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteEntityRow: async (entityId, rowId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('deleteEntityRow', 'entityId', entityId);
+            // verify required parameter 'rowId' is not null or undefined
+            (0, common_1.assertParamExists)('deleteEntityRow', 'rowId', rowId);
+            const localVarPath = `/v1/entities/{entityId}/rows/{rowId}`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)))
+                .replace(`{${"rowId"}}`, encodeURIComponent(String(rowId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
             let baseOptions;
@@ -1784,20 +1804,16 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
         },
         /**
          *
-         * @summary Get an entity by type and ID
-         * @param {string} type The type of the entity to fetch
-         * @param {string} id The unique identifier of the entity
+         * @summary Read the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        entity: async (type, id, options = {}) => {
-            // verify required parameter 'type' is not null or undefined
-            (0, common_1.assertParamExists)('entity', 'type', type);
-            // verify required parameter 'id' is not null or undefined
-            (0, common_1.assertParamExists)('entity', 'id', id);
-            const localVarPath = `/v1/entity/{type}/{id}`
-                .replace(`{${"type"}}`, encodeURIComponent(String(type)))
-                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+        entityCorpus: async (entityId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('entityCorpus', 'entityId', entityId);
+            const localVarPath = `/v1/entities/{entityId}/corpus`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
             let baseOptions;
@@ -1810,6 +1826,127 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Read the Entity and plural capture model metadata
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entityModel: async (entityId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('entityModel', 'entityId', entityId);
+            const localVarPath = `/v1/entities/{entityId}/model`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Read a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entityRow: async (entityId, rowId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('entityRow', 'entityId', entityId);
+            // verify required parameter 'rowId' is not null or undefined
+            (0, common_1.assertParamExists)('entityRow', 'rowId', rowId);
+            const localVarPath = `/v1/entities/{entityId}/rows/{rowId}`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)))
+                .replace(`{${"rowId"}}`, encodeURIComponent(String(rowId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Read the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entitySchema: async (entityId, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('entitySchema', 'entityId', entityId);
+            const localVarPath = `/v1/entities/{entityId}/schema`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Exchange the one-time code issued after Web sign-in with its original PKCE verifier and exact loopback callback URI. The authenticated Web callable issues the code without selecting an Organization. Middleware completes Firebase sign-in. Send the returned accessToken as Bearer to v1, and use the returned refreshToken only with the OPP renewal operation. No Authorization header or selected Organization is required for this exchange.
+         * @summary Exchange a browser sign-in code for an OPP CLI session
+         * @param {CliLoginExchangeRequest} cliLoginExchangeRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        exchangeCliLogin: async (cliLoginExchangeRequest, options = {}) => {
+            // verify required parameter 'cliLoginExchangeRequest' is not null or undefined
+            (0, common_1.assertParamExists)('exchangeCliLogin', 'cliLoginExchangeRequest', cliLoginExchangeRequest);
+            const localVarPath = `/v1/utils-platform-login`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(cliLoginExchangeRequest, localVarRequestOptions, configuration);
             return {
                 url: (0, common_1.toPathString)(localVarUrlObj),
                 options: localVarRequestOptions,
@@ -2045,6 +2182,113 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
+         *
+         * @summary List Entity IDs and display names
+         * @param {number} [limit]
+         * @param {string} [next] Cursor returned by the preceding page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEntities: async (limit, next, options = {}) => {
+            const localVarPath = `/v1/entities`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            if (limit !== undefined) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (next !== undefined) {
+                localVarQueryParameter['next'] = next;
+            }
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary List catalog rows for an Entity
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {number} [limit]
+         * @param {string} [next] Row cursor returned by the preceding page for the same query.
+         * @param {string} [orderBy]
+         * @param {'asc' | 'desc'} [orderByDirection]
+         * @param {string} [operations] JSON array of up to 30 filters with fieldPath, opStr and value.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEntityRows: async (entityId, limit, next, orderBy, orderByDirection, operations, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('listEntityRows', 'entityId', entityId);
+            const localVarPath = `/v1/entities/{entityId}/rows`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            if (limit !== undefined) {
+                localVarQueryParameter['limit'] = limit;
+            }
+            if (next !== undefined) {
+                localVarQueryParameter['next'] = next;
+            }
+            if (orderBy !== undefined) {
+                localVarQueryParameter['orderBy'] = orderBy;
+            }
+            if (orderByDirection !== undefined) {
+                localVarQueryParameter['orderByDirection'] = orderByDirection;
+            }
+            if (operations !== undefined) {
+                localVarQueryParameter['operations'] = operations;
+            }
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Send a Firebase ID token as Authorization Bearer. No selected Organization is required. Returns active memberships for Organization selection, including memberships of non-owners.
+         * @summary List Organizations available to the signed-in Firebase User
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizations: async (options = {}) => {
+            const localVarPath = `/v1/organizations`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Returns log data for a given range, specified by start and end Unix timestamps.
          * @summary Retrieve platform run time logs
          * @param {number} [start]
@@ -2207,6 +2451,37 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
+         *
+         * @summary Get the selected Organization by ID
+         * @param {string} id id of entity to query
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        organization: async (id, options = {}) => {
+            // verify required parameter 'id' is not null or undefined
+            (0, common_1.assertParamExists)('organization', 'id', id);
+            const localVarPath = `/v1/organization`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            if (id !== undefined) {
+                localVarQueryParameter['id'] = id;
+            }
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Parses a message\'s custom context relevant to your organization. This is useful for extracting information from a message to drive your auto reply workflows.
          * @summary Parse a message\'s custom context relevant to your organization
          * @param {ParseRequest} parseRequest
@@ -2231,6 +2506,149 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
             localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(parseRequest, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * The diagnostic does not run the Organization-wide intent model or train any models.
+         * @summary Parse text using one Entity and its saved plural capture model
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityModelParseRequest} entityModelParseRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        parseEntityModel: async (entityId, entityModelParseRequest, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('parseEntityModel', 'entityId', entityId);
+            // verify required parameter 'entityModelParseRequest' is not null or undefined
+            (0, common_1.assertParamExists)('parseEntityModel', 'entityModelParseRequest', entityModelParseRequest);
+            const localVarPath = `/v1/entities/{entityId}/model/parse`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityModelParseRequest, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Update selected fields on an existing catalog row
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowPatch} entityRowPatch
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchEntityRow: async (entityId, rowId, entityRowPatch, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('patchEntityRow', 'entityId', entityId);
+            // verify required parameter 'rowId' is not null or undefined
+            (0, common_1.assertParamExists)('patchEntityRow', 'rowId', rowId);
+            // verify required parameter 'entityRowPatch' is not null or undefined
+            (0, common_1.assertParamExists)('patchEntityRow', 'entityRowPatch', entityRowPatch);
+            const localVarPath = `/v1/entities/{entityId}/rows/{rowId}`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)))
+                .replace(`{${"rowId"}}`, encodeURIComponent(String(rowId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityRowPatch, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Returns the release operation for the authenticated User. Accepts the same authorization as the App upload. Activated means the expected revision was verified and is active.
+         * @summary Get a User App release operation
+         * @param {string} operationId Opaque release operation ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        platformDeployment: async (operationId, options = {}) => {
+            // verify required parameter 'operationId' is not null or undefined
+            (0, common_1.assertParamExists)('platformDeployment', 'operationId', operationId);
+            const localVarPath = `/v1/utils-platform-deployment`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            if (operationId !== undefined) {
+                localVarQueryParameter['operationId'] = operationId;
+            }
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Uploads a gzip-compressed tar archive for a managed build. Send a Firebase ID token with X-Organization-Id, or an Organization-bound User API key, as Authorization Bearer. Queues verification and activation without writing Entity catalog configuration.
+         * @summary Deploy the authenticated User\'s OPP App
+         * @param {string} idempotencyKey Retry the same release request with the same key. A different request with that key in the same User scope conflicts.
+         * @param {File} file Managed CLI tar.gz containing app.js, an empty opp.json object, package.json, package-lock.json, and supported source files under src/ with entry src/app.js. Excludes dotfiles, CLI-reserved credential and test filenames, and the legacy agents directory.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        platformUpload: async (idempotencyKey, file, options = {}) => {
+            // verify required parameter 'idempotencyKey' is not null or undefined
+            (0, common_1.assertParamExists)('platformUpload', 'idempotencyKey', idempotencyKey);
+            // verify required parameter 'file' is not null or undefined
+            (0, common_1.assertParamExists)('platformUpload', 'file', file);
+            const localVarPath = `/v1/utils-platform-upload`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            const localVarFormParams = new ((configuration && configuration.formDataCtor) || FormData)();
+            if (idempotencyKey != null) {
+                localVarHeaderParameter['Idempotency-Key'] = String(idempotencyKey);
+            }
+            if (file !== undefined) {
+                localVarFormParams.append('file', file);
+            }
+            localVarHeaderParameter['Content-Type'] = 'multipart/form-data';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = localVarFormParams;
             return {
                 url: (0, common_1.toPathString)(localVarUrlObj),
                 options: localVarRequestOptions,
@@ -2265,24 +2683,20 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         * Replaces an existing entity with the specified type and ID with a new entity.
-         * @summary Replace an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
+         *
+         * @summary Create or replace the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityCorpus} entityCorpus
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        replaceEntity: async (type, id, entityData, options = {}) => {
-            // verify required parameter 'type' is not null or undefined
-            (0, common_1.assertParamExists)('replaceEntity', 'type', type);
-            // verify required parameter 'id' is not null or undefined
-            (0, common_1.assertParamExists)('replaceEntity', 'id', id);
-            // verify required parameter 'entityData' is not null or undefined
-            (0, common_1.assertParamExists)('replaceEntity', 'entityData', entityData);
-            const localVarPath = `/v1/entity/{type}/{id}`
-                .replace(`{${"type"}}`, encodeURIComponent(String(type)))
-                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+        putEntityCorpus: async (entityId, entityCorpus, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('putEntityCorpus', 'entityId', entityId);
+            // verify required parameter 'entityCorpus' is not null or undefined
+            (0, common_1.assertParamExists)('putEntityCorpus', 'entityCorpus', entityCorpus);
+            const localVarPath = `/v1/entities/{entityId}/corpus`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
             let baseOptions;
@@ -2296,7 +2710,109 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
-            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityData, localVarRequestOptions, configuration);
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityCorpus, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Create or replace a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowWrite} entityRowWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        putEntityRow: async (entityId, rowId, entityRowWrite, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('putEntityRow', 'entityId', entityId);
+            // verify required parameter 'rowId' is not null or undefined
+            (0, common_1.assertParamExists)('putEntityRow', 'rowId', rowId);
+            // verify required parameter 'entityRowWrite' is not null or undefined
+            (0, common_1.assertParamExists)('putEntityRow', 'entityRowWrite', entityRowWrite);
+            const localVarPath = `/v1/entities/{entityId}/rows/{rowId}`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)))
+                .replace(`{${"rowId"}}`, encodeURIComponent(String(rowId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityRowWrite, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         *
+         * @summary Create or replace the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntitySchemaWrite} entitySchemaWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        putEntitySchema: async (entityId, entitySchemaWrite, options = {}) => {
+            // verify required parameter 'entityId' is not null or undefined
+            (0, common_1.assertParamExists)('putEntitySchema', 'entityId', entityId);
+            // verify required parameter 'entitySchemaWrite' is not null or undefined
+            (0, common_1.assertParamExists)('putEntitySchema', 'entitySchemaWrite', entitySchemaWrite);
+            const localVarPath = `/v1/entities/{entityId}/schema`
+                .replace(`{${"entityId"}}`, encodeURIComponent(String(entityId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entitySchemaWrite, localVarRequestOptions, configuration);
+            return {
+                url: (0, common_1.toPathString)(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Exchange the saved refresh token through Middleware. No Authorization header or Organization selector is required. Replace the saved refresh token with the one returned on success.
+         * @summary Renew an OPP CLI session
+         * @param {CliLoginRefreshRequest} cliLoginRefreshRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        refreshCliLogin: async (cliLoginRefreshRequest, options = {}) => {
+            // verify required parameter 'cliLoginRefreshRequest' is not null or undefined
+            (0, common_1.assertParamExists)('refreshCliLogin', 'cliLoginRefreshRequest', cliLoginRefreshRequest);
+            const localVarPath = `/v1/utils-platform-login/refresh`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+            const localVarHeaderParameter = {};
+            const localVarQueryParameter = {};
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
+            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(cliLoginRefreshRequest, localVarRequestOptions, configuration);
             return {
                 url: (0, common_1.toPathString)(localVarUrlObj),
                 options: localVarRequestOptions,
@@ -2327,31 +2843,6 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
             localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(workflowEvent, localVarRequestOptions, configuration);
-            return {
-                url: (0, common_1.toPathString)(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         *
-         * @summary Returns the platform run config
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        runPlatformConfig: async (options = {}) => {
-            const localVarPath = `/v1/utils-platform-run`;
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-            const localVarHeaderParameter = {};
-            const localVarQueryParameter = {};
-            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
             return {
                 url: (0, common_1.toPathString)(localVarUrlObj),
                 options: localVarRequestOptions,
@@ -2392,8 +2883,8 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         * Trains a PMT model based on the uploaded transcripts provided (Will include the ability to add more transcripts)
-         * @summary Trains a given or default persona\'s PMT model
+         * Trains a PMT model using the selected Service Rep\'s Transcripts in the request\'s Organization.
+         * @summary Trains the selected Service Rep\'s PMT model
          * @param {PmtTrainRequest} pmtTrainRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -2422,8 +2913,8 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
             };
         },
         /**
-         * Transforms a given message and context into the owners own words. Failure to transform would be a lack of transcription data or the message detected as not applicable to the owners intended use.
-         * @summary Transforms a given message and context into the owners own words
+         * Transforms a message using the explicitly selected Service Rep in the request\'s Organization.
+         * @summary Transforms a message into the selected Service Rep\'s own words
          * @param {PmtTransformRequest} pmtTransformRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -2451,44 +2942,6 @@ const Scout9ApiAxiosParamCreator = function (configuration) {
                 options: localVarRequestOptions,
             };
         },
-        /**
-         * Updates an existing entity with the specified type and ID.
-         * @summary Update an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        updateEntity: async (type, id, entityData, options = {}) => {
-            // verify required parameter 'type' is not null or undefined
-            (0, common_1.assertParamExists)('updateEntity', 'type', type);
-            // verify required parameter 'id' is not null or undefined
-            (0, common_1.assertParamExists)('updateEntity', 'id', id);
-            // verify required parameter 'entityData' is not null or undefined
-            (0, common_1.assertParamExists)('updateEntity', 'entityData', entityData);
-            const localVarPath = `/v1/entity/{type}/{id}`
-                .replace(`{${"type"}}`, encodeURIComponent(String(type)))
-                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, common_1.DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options };
-            const localVarHeaderParameter = {};
-            const localVarQueryParameter = {};
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            (0, common_1.setSearchParams)(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = { ...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers };
-            localVarRequestOptions.data = (0, common_1.serializeDataIfNeeded)(entityData, localVarRequestOptions, configuration);
-            return {
-                url: (0, common_1.toPathString)(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
     };
 };
 exports.Scout9ApiAxiosParamCreator = Scout9ApiAxiosParamCreator;
@@ -2499,19 +2952,6 @@ exports.Scout9ApiAxiosParamCreator = Scout9ApiAxiosParamCreator;
 const Scout9ApiFp = function (configuration) {
     const localVarAxiosParamCreator = (0, exports.Scout9ApiAxiosParamCreator)(configuration);
     return {
-        /**
-         *
-         * @summary Create a new entity
-         * @param {string} type
-         * @param {string} id The unique identifier of the entity
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async addEntity(type, id, entityData, options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.addEntity(type, id, entityData, options);
-            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
-        },
         /**
          *
          * @summary Gets a agent
@@ -2546,8 +2986,8 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         *
-         * @summary Update a agent
+         * The Firebase UID identifies the User document. Profile updates cannot change the User identity.
+         * @summary Update an agent profile
          * @param {UpdateAgentRequest} updateAgentRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -2591,7 +3031,7 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         *
+         * Each queued update targets the User document by Firebase UID and cannot change that identity.
          * @summary Updates multiple agents
          * @param {UpdateAgentsRequest} updateAgentsRequest
          * @param {*} [options] Override http request option.
@@ -2610,16 +3050,6 @@ const Scout9ApiFp = function (configuration) {
          */
         async captureContext(macroContextInput, options) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.captureContext(macroContextInput, options);
-            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
-        },
-        /**
-         *
-         * @summary Get the current project configuration
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async config(options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.config(options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -2891,15 +3321,26 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         * Deletes an entity with the specified type and ID.
-         * @summary Delete an entity
-         * @param {string} type
-         * @param {string} id
+         * Deletes catalog rows, corpus, schema, published uploads, models, and search entries. Retry when an active Entity operation has finished.
+         * @summary Delete an Entity and its owned resources
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async deleteEntity(type, id, options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteEntity(type, id, options);
+        async deleteCatalogEntity(entityId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteCatalogEntity(entityId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Delete one catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteEntityRow(entityId, rowId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteEntityRow(entityId, rowId, options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -2926,14 +3367,58 @@ const Scout9ApiFp = function (configuration) {
         },
         /**
          *
-         * @summary Get an entity by type and ID
-         * @param {string} type The type of the entity to fetch
-         * @param {string} id The unique identifier of the entity
+         * @summary Read the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async entity(type, id, options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.entity(type, id, options);
+        async entityCorpus(entityId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.entityCorpus(entityId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Read the Entity and plural capture model metadata
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async entityModel(entityId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.entityModel(entityId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Read a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async entityRow(entityId, rowId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.entityRow(entityId, rowId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Read the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async entitySchema(entityId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.entitySchema(entityId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * Exchange the one-time code issued after Web sign-in with its original PKCE verifier and exact loopback callback URI. The authenticated Web callable issues the code without selecting an Organization. Middleware completes Firebase sign-in. Send the returned accessToken as Bearer to v1, and use the returned refreshToken only with the OPP renewal operation. No Authorization header or selected Organization is required for this exchange.
+         * @summary Exchange a browser sign-in code for an OPP CLI session
+         * @param {CliLoginExchangeRequest} cliLoginExchangeRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async exchangeCliLogin(cliLoginExchangeRequest, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.exchangeCliLogin(cliLoginExchangeRequest, options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -3013,6 +3498,44 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
+         *
+         * @summary List Entity IDs and display names
+         * @param {number} [limit]
+         * @param {string} [next] Cursor returned by the preceding page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listEntities(limit, next, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listEntities(limit, next, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary List catalog rows for an Entity
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {number} [limit]
+         * @param {string} [next] Row cursor returned by the preceding page for the same query.
+         * @param {string} [orderBy]
+         * @param {'asc' | 'desc'} [orderByDirection]
+         * @param {string} [operations] JSON array of up to 30 filters with fieldPath, opStr and value.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * Send a Firebase ID token as Authorization Bearer. No selected Organization is required. Returns active memberships for Organization selection, including memberships of non-owners.
+         * @summary List Organizations available to the signed-in Firebase User
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listOrganizations(options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizations(options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
          * Returns log data for a given range, specified by start and end Unix timestamps.
          * @summary Retrieve platform run time logs
          * @param {number} [start]
@@ -3071,6 +3594,17 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
+         *
+         * @summary Get the selected Organization by ID
+         * @param {string} id id of entity to query
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async organization(id, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.organization(id, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
          * Parses a message\'s custom context relevant to your organization. This is useful for extracting information from a message to drive your auto reply workflows.
          * @summary Parse a message\'s custom context relevant to your organization
          * @param {ParseRequest} parseRequest
@@ -3079,6 +3613,54 @@ const Scout9ApiFp = function (configuration) {
          */
         async parse(parseRequest, options) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.parse(parseRequest, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * The diagnostic does not run the Organization-wide intent model or train any models.
+         * @summary Parse text using one Entity and its saved plural capture model
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityModelParseRequest} entityModelParseRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async parseEntityModel(entityId, entityModelParseRequest, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.parseEntityModel(entityId, entityModelParseRequest, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Update selected fields on an existing catalog row
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowPatch} entityRowPatch
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchEntityRow(entityId, rowId, entityRowPatch, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchEntityRow(entityId, rowId, entityRowPatch, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * Returns the release operation for the authenticated User. Accepts the same authorization as the App upload. Activated means the expected revision was verified and is active.
+         * @summary Get a User App release operation
+         * @param {string} operationId Opaque release operation ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async platformDeployment(operationId, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.platformDeployment(operationId, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * Uploads a gzip-compressed tar archive for a managed build. Send a Firebase ID token with X-Organization-Id, or an Organization-bound User API key, as Authorization Bearer. Queues verification and activation without writing Entity catalog configuration.
+         * @summary Deploy the authenticated User\'s OPP App
+         * @param {string} idempotencyKey Retry the same release request with the same key. A different request with that key in the same User scope conflicts.
+         * @param {File} file Managed CLI tar.gz containing app.js, an empty opp.json object, package.json, package-lock.json, and supported source files under src/ with entry src/app.js. Excludes dotfiles, CLI-reserved credential and test filenames, and the legacy agents directory.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async platformUpload(idempotencyKey, file, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.platformUpload(idempotencyKey, file, options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -3093,16 +3675,51 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         * Replaces an existing entity with the specified type and ID with a new entity.
-         * @summary Replace an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
+         *
+         * @summary Create or replace the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityCorpus} entityCorpus
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async replaceEntity(type, id, entityData, options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.replaceEntity(type, id, entityData, options);
+        async putEntityCorpus(entityId, entityCorpus, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.putEntityCorpus(entityId, entityCorpus, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Create or replace a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowWrite} entityRowWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async putEntityRow(entityId, rowId, entityRowWrite, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.putEntityRow(entityId, rowId, entityRowWrite, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         *
+         * @summary Create or replace the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntitySchemaWrite} entitySchemaWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async putEntitySchema(entityId, entitySchemaWrite, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.putEntitySchema(entityId, entitySchemaWrite, options);
+            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
+        },
+        /**
+         * Exchange the saved refresh token through Middleware. No Authorization header or Organization selector is required. Replace the saved refresh token with the one returned on success.
+         * @summary Renew an OPP CLI session
+         * @param {CliLoginRefreshRequest} cliLoginRefreshRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async refreshCliLogin(cliLoginRefreshRequest, options) {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.refreshCliLogin(cliLoginRefreshRequest, options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -3114,16 +3731,6 @@ const Scout9ApiFp = function (configuration) {
          */
         async runPlatform(workflowEvent, options) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.runPlatform(workflowEvent, options);
-            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
-        },
-        /**
-         *
-         * @summary Returns the platform run config
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async runPlatformConfig(options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.runPlatformConfig(options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
@@ -3139,8 +3746,8 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         * Trains a PMT model based on the uploaded transcripts provided (Will include the ability to add more transcripts)
-         * @summary Trains a given or default persona\'s PMT model
+         * Trains a PMT model using the selected Service Rep\'s Transcripts in the request\'s Organization.
+         * @summary Trains the selected Service Rep\'s PMT model
          * @param {PmtTrainRequest} pmtTrainRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -3150,27 +3757,14 @@ const Scout9ApiFp = function (configuration) {
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
         /**
-         * Transforms a given message and context into the owners own words. Failure to transform would be a lack of transcription data or the message detected as not applicable to the owners intended use.
-         * @summary Transforms a given message and context into the owners own words
+         * Transforms a message using the explicitly selected Service Rep in the request\'s Organization.
+         * @summary Transforms a message into the selected Service Rep\'s own words
          * @param {PmtTransformRequest} pmtTransformRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         async transform(pmtTransformRequest, options) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.transform(pmtTransformRequest, options);
-            return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
-        },
-        /**
-         * Updates an existing entity with the specified type and ID.
-         * @summary Update an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async updateEntity(type, id, entityData, options) {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.updateEntity(type, id, entityData, options);
             return (0, common_1.createRequestFunction)(localVarAxiosArgs, axios_1.default, base_1.BASE_PATH, configuration);
         },
     };
@@ -3183,18 +3777,6 @@ exports.Scout9ApiFp = Scout9ApiFp;
 const Scout9ApiFactory = function (configuration, basePath, axios) {
     const localVarFp = (0, exports.Scout9ApiFp)(configuration);
     return {
-        /**
-         *
-         * @summary Create a new entity
-         * @param {string} type
-         * @param {string} id The unique identifier of the entity
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        addEntity(type, id, entityData, options) {
-            return localVarFp.addEntity(type, id, entityData, options).then((request) => request(axios, basePath));
-        },
         /**
          *
          * @summary Gets a agent
@@ -3226,8 +3808,8 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.agentRegister(createAgentRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         *
-         * @summary Update a agent
+         * The Firebase UID identifies the User document. Profile updates cannot change the User identity.
+         * @summary Update an agent profile
          * @param {UpdateAgentRequest} updateAgentRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -3267,7 +3849,7 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.agentsDelete(id, options).then((request) => request(axios, basePath));
         },
         /**
-         *
+         * Each queued update targets the User document by Firebase UID and cannot change that identity.
          * @summary Updates multiple agents
          * @param {UpdateAgentsRequest} updateAgentsRequest
          * @param {*} [options] Override http request option.
@@ -3285,15 +3867,6 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
          */
         captureContext(macroContextInput, options) {
             return localVarFp.captureContext(macroContextInput, options).then((request) => request(axios, basePath));
-        },
-        /**
-         *
-         * @summary Get the current project configuration
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        config(options) {
-            return localVarFp.config(options).then((request) => request(axios, basePath));
         },
         /**
          * Runs contextualization on workflow event messages and returns contextualized messages.
@@ -3540,15 +4113,25 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.customersUpdate(updateCustomersRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Deletes an entity with the specified type and ID.
-         * @summary Delete an entity
-         * @param {string} type
-         * @param {string} id
+         * Deletes catalog rows, corpus, schema, published uploads, models, and search entries. Retry when an active Entity operation has finished.
+         * @summary Delete an Entity and its owned resources
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        deleteEntity(type, id, options) {
-            return localVarFp.deleteEntity(type, id, options).then((request) => request(axios, basePath));
+        deleteCatalogEntity(entityId, options) {
+            return localVarFp.deleteCatalogEntity(entityId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Delete one catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteEntityRow(entityId, rowId, options) {
+            return localVarFp.deleteEntityRow(entityId, rowId, options).then((request) => request(axios, basePath));
         },
         /**
          *
@@ -3572,14 +4155,54 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
         },
         /**
          *
-         * @summary Get an entity by type and ID
-         * @param {string} type The type of the entity to fetch
-         * @param {string} id The unique identifier of the entity
+         * @summary Read the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        entity(type, id, options) {
-            return localVarFp.entity(type, id, options).then((request) => request(axios, basePath));
+        entityCorpus(entityId, options) {
+            return localVarFp.entityCorpus(entityId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Read the Entity and plural capture model metadata
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entityModel(entityId, options) {
+            return localVarFp.entityModel(entityId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Read a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entityRow(entityId, rowId, options) {
+            return localVarFp.entityRow(entityId, rowId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Read the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        entitySchema(entityId, options) {
+            return localVarFp.entitySchema(entityId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Exchange the one-time code issued after Web sign-in with its original PKCE verifier and exact loopback callback URI. The authenticated Web callable issues the code without selecting an Organization. Middleware completes Firebase sign-in. Send the returned accessToken as Bearer to v1, and use the returned refreshToken only with the OPP renewal operation. No Authorization header or selected Organization is required for this exchange.
+         * @summary Exchange a browser sign-in code for an OPP CLI session
+         * @param {CliLoginExchangeRequest} cliLoginExchangeRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        exchangeCliLogin(cliLoginExchangeRequest, options) {
+            return localVarFp.exchangeCliLogin(cliLoginExchangeRequest, options).then((request) => request(axios, basePath));
         },
         /**
          *
@@ -3652,6 +4275,41 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.generate(generateRequest, convo, options).then((request) => request(axios, basePath));
         },
         /**
+         *
+         * @summary List Entity IDs and display names
+         * @param {number} [limit]
+         * @param {string} [next] Cursor returned by the preceding page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEntities(limit, next, options) {
+            return localVarFp.listEntities(limit, next, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary List catalog rows for an Entity
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {number} [limit]
+         * @param {string} [next] Row cursor returned by the preceding page for the same query.
+         * @param {string} [orderBy]
+         * @param {'asc' | 'desc'} [orderByDirection]
+         * @param {string} [operations] JSON array of up to 30 filters with fieldPath, opStr and value.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options) {
+            return localVarFp.listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Send a Firebase ID token as Authorization Bearer. No selected Organization is required. Returns active memberships for Organization selection, including memberships of non-owners.
+         * @summary List Organizations available to the signed-in Firebase User
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizations(options) {
+            return localVarFp.listOrganizations(options).then((request) => request(axios, basePath));
+        },
+        /**
          * Returns log data for a given range, specified by start and end Unix timestamps.
          * @summary Retrieve platform run time logs
          * @param {number} [start]
@@ -3705,6 +4363,16 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.operations(q, id, options).then((request) => request(axios, basePath));
         },
         /**
+         *
+         * @summary Get the selected Organization by ID
+         * @param {string} id id of entity to query
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        organization(id, options) {
+            return localVarFp.organization(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Parses a message\'s custom context relevant to your organization. This is useful for extracting information from a message to drive your auto reply workflows.
          * @summary Parse a message\'s custom context relevant to your organization
          * @param {ParseRequest} parseRequest
@@ -3713,6 +4381,50 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
          */
         parse(parseRequest, options) {
             return localVarFp.parse(parseRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * The diagnostic does not run the Organization-wide intent model or train any models.
+         * @summary Parse text using one Entity and its saved plural capture model
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityModelParseRequest} entityModelParseRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        parseEntityModel(entityId, entityModelParseRequest, options) {
+            return localVarFp.parseEntityModel(entityId, entityModelParseRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Update selected fields on an existing catalog row
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowPatch} entityRowPatch
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchEntityRow(entityId, rowId, entityRowPatch, options) {
+            return localVarFp.patchEntityRow(entityId, rowId, entityRowPatch, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Returns the release operation for the authenticated User. Accepts the same authorization as the App upload. Activated means the expected revision was verified and is active.
+         * @summary Get a User App release operation
+         * @param {string} operationId Opaque release operation ID.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        platformDeployment(operationId, options) {
+            return localVarFp.platformDeployment(operationId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Uploads a gzip-compressed tar archive for a managed build. Send a Firebase ID token with X-Organization-Id, or an Organization-bound User API key, as Authorization Bearer. Queues verification and activation without writing Entity catalog configuration.
+         * @summary Deploy the authenticated User\'s OPP App
+         * @param {string} idempotencyKey Retry the same release request with the same key. A different request with that key in the same User scope conflicts.
+         * @param {File} file Managed CLI tar.gz containing app.js, an empty opp.json object, package.json, package-lock.json, and supported source files under src/ with entry src/app.js. Excludes dotfiles, CLI-reserved credential and test filenames, and the legacy agents directory.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        platformUpload(idempotencyKey, file, options) {
+            return localVarFp.platformUpload(idempotencyKey, file, options).then((request) => request(axios, basePath));
         },
         /**
          *
@@ -3725,16 +4437,48 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.purchasePhone(purchasePhoneRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Replaces an existing entity with the specified type and ID with a new entity.
-         * @summary Replace an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
+         *
+         * @summary Create or replace the Entity\'s corpus
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntityCorpus} entityCorpus
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        replaceEntity(type, id, entityData, options) {
-            return localVarFp.replaceEntity(type, id, entityData, options).then((request) => request(axios, basePath));
+        putEntityCorpus(entityId, entityCorpus, options) {
+            return localVarFp.putEntityCorpus(entityId, entityCorpus, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Create or replace a catalog row by ID
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {string} rowId
+         * @param {EntityRowWrite} entityRowWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        putEntityRow(entityId, rowId, entityRowWrite, options) {
+            return localVarFp.putEntityRow(entityId, rowId, entityRowWrite, options).then((request) => request(axios, basePath));
+        },
+        /**
+         *
+         * @summary Create or replace the Organization\'s saved Entity schema
+         * @param {string} entityId Organization-scoped Entity ID.
+         * @param {EntitySchemaWrite} entitySchemaWrite
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        putEntitySchema(entityId, entitySchemaWrite, options) {
+            return localVarFp.putEntitySchema(entityId, entitySchemaWrite, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Exchange the saved refresh token through Middleware. No Authorization header or Organization selector is required. Replace the saved refresh token with the one returned on success.
+         * @summary Renew an OPP CLI session
+         * @param {CliLoginRefreshRequest} cliLoginRefreshRequest
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        refreshCliLogin(cliLoginRefreshRequest, options) {
+            return localVarFp.refreshCliLogin(cliLoginRefreshRequest, options).then((request) => request(axios, basePath));
         },
         /**
          *
@@ -3745,15 +4489,6 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
          */
         runPlatform(workflowEvent, options) {
             return localVarFp.runPlatform(workflowEvent, options).then((request) => request(axios, basePath));
-        },
-        /**
-         *
-         * @summary Returns the platform run config
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        runPlatformConfig(options) {
-            return localVarFp.runPlatformConfig(options).then((request) => request(axios, basePath));
         },
         /**
          * xxx
@@ -3767,8 +4502,8 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.temp(generateRequest, convo, options).then((request) => request(axios, basePath));
         },
         /**
-         * Trains a PMT model based on the uploaded transcripts provided (Will include the ability to add more transcripts)
-         * @summary Trains a given or default persona\'s PMT model
+         * Trains a PMT model using the selected Service Rep\'s Transcripts in the request\'s Organization.
+         * @summary Trains the selected Service Rep\'s PMT model
          * @param {PmtTrainRequest} pmtTrainRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -3777,26 +4512,14 @@ const Scout9ApiFactory = function (configuration, basePath, axios) {
             return localVarFp.train(pmtTrainRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Transforms a given message and context into the owners own words. Failure to transform would be a lack of transcription data or the message detected as not applicable to the owners intended use.
-         * @summary Transforms a given message and context into the owners own words
+         * Transforms a message using the explicitly selected Service Rep in the request\'s Organization.
+         * @summary Transforms a message into the selected Service Rep\'s own words
          * @param {PmtTransformRequest} pmtTransformRequest
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         transform(pmtTransformRequest, options) {
             return localVarFp.transform(pmtTransformRequest, options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Updates an existing entity with the specified type and ID.
-         * @summary Update an existing entity
-         * @param {string} type
-         * @param {string} id
-         * @param {EntityData} entityData
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        updateEntity(type, id, entityData, options) {
-            return localVarFp.updateEntity(type, id, entityData, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -3808,19 +4531,6 @@ exports.Scout9ApiFactory = Scout9ApiFactory;
  * @extends {BaseAPI}
  */
 class Scout9ApiGenerated extends base_1.BaseAPI {
-    /**
-     *
-     * @summary Create a new entity
-     * @param {string} type
-     * @param {string} id The unique identifier of the entity
-     * @param {EntityData} entityData
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof Scout9Api
-     */
-    addEntity(type, id, entityData, options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).addEntity(type, id, entityData, options).then((request) => request(this.axios, this.basePath));
-    }
     /**
      *
      * @summary Gets a agent
@@ -3855,8 +4565,8 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).agentRegister(createAgentRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     *
-     * @summary Update a agent
+     * The Firebase UID identifies the User document. Profile updates cannot change the User identity.
+     * @summary Update an agent profile
      * @param {UpdateAgentRequest} updateAgentRequest
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -3900,7 +4610,7 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).agentsDelete(id, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     *
+     * Each queued update targets the User document by Firebase UID and cannot change that identity.
      * @summary Updates multiple agents
      * @param {UpdateAgentsRequest} updateAgentsRequest
      * @param {*} [options] Override http request option.
@@ -3920,16 +4630,6 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
      */
     captureContext(macroContextInput, options) {
         return (0, exports.Scout9ApiFp)(this.configuration).captureContext(macroContextInput, options).then((request) => request(this.axios, this.basePath));
-    }
-    /**
-     *
-     * @summary Get the current project configuration
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof Scout9Api
-     */
-    config(options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).config(options).then((request) => request(this.axios, this.basePath));
     }
     /**
      * Runs contextualization on workflow event messages and returns contextualized messages.
@@ -4200,16 +4900,27 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).customersUpdate(updateCustomersRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     * Deletes an entity with the specified type and ID.
-     * @summary Delete an entity
-     * @param {string} type
-     * @param {string} id
+     * Deletes catalog rows, corpus, schema, published uploads, models, and search entries. Retry when an active Entity operation has finished.
+     * @summary Delete an Entity and its owned resources
+     * @param {string} entityId Organization-scoped Entity ID.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof Scout9Api
      */
-    deleteEntity(type, id, options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).deleteEntity(type, id, options).then((request) => request(this.axios, this.basePath));
+    deleteCatalogEntity(entityId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).deleteCatalogEntity(entityId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Delete one catalog row by ID
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {string} rowId
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    deleteEntityRow(entityId, rowId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).deleteEntityRow(entityId, rowId, options).then((request) => request(this.axios, this.basePath));
     }
     /**
      *
@@ -4235,15 +4946,59 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
     }
     /**
      *
-     * @summary Get an entity by type and ID
-     * @param {string} type The type of the entity to fetch
-     * @param {string} id The unique identifier of the entity
+     * @summary Read the Entity\'s corpus
+     * @param {string} entityId Organization-scoped Entity ID.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof Scout9Api
      */
-    entity(type, id, options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).entity(type, id, options).then((request) => request(this.axios, this.basePath));
+    entityCorpus(entityId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).entityCorpus(entityId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Read the Entity and plural capture model metadata
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    entityModel(entityId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).entityModel(entityId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Read a catalog row by ID
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {string} rowId
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    entityRow(entityId, rowId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).entityRow(entityId, rowId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Read the Organization\'s saved Entity schema
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    entitySchema(entityId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).entitySchema(entityId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * Exchange the one-time code issued after Web sign-in with its original PKCE verifier and exact loopback callback URI. The authenticated Web callable issues the code without selecting an Organization. Middleware completes Firebase sign-in. Send the returned accessToken as Bearer to v1, and use the returned refreshToken only with the OPP renewal operation. No Authorization header or selected Organization is required for this exchange.
+     * @summary Exchange a browser sign-in code for an OPP CLI session
+     * @param {CliLoginExchangeRequest} cliLoginExchangeRequest
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    exchangeCliLogin(cliLoginExchangeRequest, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).exchangeCliLogin(cliLoginExchangeRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
      *
@@ -4322,6 +5077,44 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).generate(generateRequest, convo, options).then((request) => request(this.axios, this.basePath));
     }
     /**
+     *
+     * @summary List Entity IDs and display names
+     * @param {number} [limit]
+     * @param {string} [next] Cursor returned by the preceding page.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    listEntities(limit, next, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).listEntities(limit, next, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary List catalog rows for an Entity
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {number} [limit]
+     * @param {string} [next] Row cursor returned by the preceding page for the same query.
+     * @param {string} [orderBy]
+     * @param {'asc' | 'desc'} [orderByDirection]
+     * @param {string} [operations] JSON array of up to 30 filters with fieldPath, opStr and value.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).listEntityRows(entityId, limit, next, orderBy, orderByDirection, operations, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * Send a Firebase ID token as Authorization Bearer. No selected Organization is required. Returns active memberships for Organization selection, including memberships of non-owners.
+     * @summary List Organizations available to the signed-in Firebase User
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    listOrganizations(options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).listOrganizations(options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
      * Returns log data for a given range, specified by start and end Unix timestamps.
      * @summary Retrieve platform run time logs
      * @param {number} [start]
@@ -4380,6 +5173,17 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).operations(q, id, options).then((request) => request(this.axios, this.basePath));
     }
     /**
+     *
+     * @summary Get the selected Organization by ID
+     * @param {string} id id of entity to query
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    organization(id, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).organization(id, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
      * Parses a message\'s custom context relevant to your organization. This is useful for extracting information from a message to drive your auto reply workflows.
      * @summary Parse a message\'s custom context relevant to your organization
      * @param {ParseRequest} parseRequest
@@ -4389,6 +5193,54 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
      */
     parse(parseRequest, options) {
         return (0, exports.Scout9ApiFp)(this.configuration).parse(parseRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * The diagnostic does not run the Organization-wide intent model or train any models.
+     * @summary Parse text using one Entity and its saved plural capture model
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {EntityModelParseRequest} entityModelParseRequest
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    parseEntityModel(entityId, entityModelParseRequest, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).parseEntityModel(entityId, entityModelParseRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Update selected fields on an existing catalog row
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {string} rowId
+     * @param {EntityRowPatch} entityRowPatch
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    patchEntityRow(entityId, rowId, entityRowPatch, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).patchEntityRow(entityId, rowId, entityRowPatch, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * Returns the release operation for the authenticated User. Accepts the same authorization as the App upload. Activated means the expected revision was verified and is active.
+     * @summary Get a User App release operation
+     * @param {string} operationId Opaque release operation ID.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    platformDeployment(operationId, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).platformDeployment(operationId, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * Uploads a gzip-compressed tar archive for a managed build. Send a Firebase ID token with X-Organization-Id, or an Organization-bound User API key, as Authorization Bearer. Queues verification and activation without writing Entity catalog configuration.
+     * @summary Deploy the authenticated User\'s OPP App
+     * @param {string} idempotencyKey Retry the same release request with the same key. A different request with that key in the same User scope conflicts.
+     * @param {File} file Managed CLI tar.gz containing app.js, an empty opp.json object, package.json, package-lock.json, and supported source files under src/ with entry src/app.js. Excludes dotfiles, CLI-reserved credential and test filenames, and the legacy agents directory.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    platformUpload(idempotencyKey, file, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).platformUpload(idempotencyKey, file, options).then((request) => request(this.axios, this.basePath));
     }
     /**
      *
@@ -4402,17 +5254,52 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).purchasePhone(purchasePhoneRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     * Replaces an existing entity with the specified type and ID with a new entity.
-     * @summary Replace an existing entity
-     * @param {string} type
-     * @param {string} id
-     * @param {EntityData} entityData
+     *
+     * @summary Create or replace the Entity\'s corpus
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {EntityCorpus} entityCorpus
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof Scout9Api
      */
-    replaceEntity(type, id, entityData, options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).replaceEntity(type, id, entityData, options).then((request) => request(this.axios, this.basePath));
+    putEntityCorpus(entityId, entityCorpus, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).putEntityCorpus(entityId, entityCorpus, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Create or replace a catalog row by ID
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {string} rowId
+     * @param {EntityRowWrite} entityRowWrite
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    putEntityRow(entityId, rowId, entityRowWrite, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).putEntityRow(entityId, rowId, entityRowWrite, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     *
+     * @summary Create or replace the Organization\'s saved Entity schema
+     * @param {string} entityId Organization-scoped Entity ID.
+     * @param {EntitySchemaWrite} entitySchemaWrite
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    putEntitySchema(entityId, entitySchemaWrite, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).putEntitySchema(entityId, entitySchemaWrite, options).then((request) => request(this.axios, this.basePath));
+    }
+    /**
+     * Exchange the saved refresh token through Middleware. No Authorization header or Organization selector is required. Replace the saved refresh token with the one returned on success.
+     * @summary Renew an OPP CLI session
+     * @param {CliLoginRefreshRequest} cliLoginRefreshRequest
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof Scout9Api
+     */
+    refreshCliLogin(cliLoginRefreshRequest, options) {
+        return (0, exports.Scout9ApiFp)(this.configuration).refreshCliLogin(cliLoginRefreshRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
      *
@@ -4424,16 +5311,6 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
      */
     runPlatform(workflowEvent, options) {
         return (0, exports.Scout9ApiFp)(this.configuration).runPlatform(workflowEvent, options).then((request) => request(this.axios, this.basePath));
-    }
-    /**
-     *
-     * @summary Returns the platform run config
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof Scout9Api
-     */
-    runPlatformConfig(options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).runPlatformConfig(options).then((request) => request(this.axios, this.basePath));
     }
     /**
      * xxx
@@ -4448,8 +5325,8 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).temp(generateRequest, convo, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     * Trains a PMT model based on the uploaded transcripts provided (Will include the ability to add more transcripts)
-     * @summary Trains a given or default persona\'s PMT model
+     * Trains a PMT model using the selected Service Rep\'s Transcripts in the request\'s Organization.
+     * @summary Trains the selected Service Rep\'s PMT model
      * @param {PmtTrainRequest} pmtTrainRequest
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -4459,8 +5336,8 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
         return (0, exports.Scout9ApiFp)(this.configuration).train(pmtTrainRequest, options).then((request) => request(this.axios, this.basePath));
     }
     /**
-     * Transforms a given message and context into the owners own words. Failure to transform would be a lack of transcription data or the message detected as not applicable to the owners intended use.
-     * @summary Transforms a given message and context into the owners own words
+     * Transforms a message using the explicitly selected Service Rep in the request\'s Organization.
+     * @summary Transforms a message into the selected Service Rep\'s own words
      * @param {PmtTransformRequest} pmtTransformRequest
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -4468,19 +5345,6 @@ class Scout9ApiGenerated extends base_1.BaseAPI {
      */
     transform(pmtTransformRequest, options) {
         return (0, exports.Scout9ApiFp)(this.configuration).transform(pmtTransformRequest, options).then((request) => request(this.axios, this.basePath));
-    }
-    /**
-     * Updates an existing entity with the specified type and ID.
-     * @summary Update an existing entity
-     * @param {string} type
-     * @param {string} id
-     * @param {EntityData} entityData
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof Scout9Api
-     */
-    updateEntity(type, id, entityData, options) {
-        return (0, exports.Scout9ApiFp)(this.configuration).updateEntity(type, id, entityData, options).then((request) => request(this.axios, this.basePath));
     }
 }
 exports.Scout9ApiGenerated = Scout9ApiGenerated;

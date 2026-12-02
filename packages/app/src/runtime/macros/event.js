@@ -1,7 +1,8 @@
-import { WorkflowResponseSlotBaseSchema, WorkflowResponseSlotSchema } from '../schemas/workflow.js';
+import { DeferredWorkflowSlotSchema, WorkflowResponseSlotSchema } from '../schemas/workflow.js';
 import { MacroUtils } from './utils.js';
 import { simplifyError } from '../../utils/index.js';
 import MacroGlobals from './globals.js';
+import { getWorkflowInvocation } from './invocation.js';
 
 
 /**
@@ -30,7 +31,7 @@ import MacroGlobals from './globals.js';
 /**
  * forward macro options
  * @typedef {Object} OptionsForward
- * @property {'after-reply' | 'immediately'} [mode] - sets forward mode, defaults to "immediately". If "after-reply", the forward will be on hold until the customer responds. We recommend using "immediately" for most cases.
+ * @property {'immediately'} [mode] - hand off during the current turn
  * @property {string} [to] - another phone or email to forward to instead of owner
  */
 
@@ -197,12 +198,12 @@ function EventMacrosFactory() {
         }
         let yesParsed, noParsed;
         try {
-          yesParsed = WorkflowResponseSlotBaseSchema.parse(yes);
+          yesParsed = DeferredWorkflowSlotSchema.parse(yes);
         } catch (e) {
           throw simplifyError(e, 'Invalid anticipate.yes input');
         }
         try {
-          noParsed = WorkflowResponseSlotBaseSchema.parse(no);
+          noParsed = DeferredWorkflowSlotSchema.parse(no);
         } catch (e) {
           throw simplifyError(e, 'Invalid anticipate.no input');
         }
@@ -313,20 +314,10 @@ function EventMacrosFactory() {
         instruction.forEach((_instruction) => {
             /** @type {WorkflowResponseSlot} */
             const slot = {};
-            if (typeof _instruction === 'object' && 'content' in _instruction) {
-                /** @type {Instruction} */
-                const instructionObj = {
-                    content: instruction
-                };
-                if (options.id) {
-                    instructionObj.id = options.id;
-                }
-                if (typeof options.persist === 'boolean') {
-                    instructionObj.persist = options.persist;
-                }
-                slot.instructions = instructionObj;
+            if (_instruction !== null && typeof _instruction === 'object' && 'content' in _instruction) {
+                slot.instructions = _instruction;
             } else if (typeof _instruction === 'string') {
-                slot.instructions = instruction;
+                slot.instructions = _instruction;
             } else {
               console.warn(`Invalid instruction type ${JSON.stringify(_instruction)}, omitted from slot`);
             }
@@ -450,7 +441,10 @@ function EventMacrosFactory() {
   };
 }
 
-const eventMacros = EventMacrosFactory();
+function eventMacros() {
+  const invocation = getWorkflowInvocation();
+  return invocation ? (invocation.macros ??= EventMacrosFactory()) : EventMacrosFactory();
+}
 
 /**
  * Return instructions to guide next response
@@ -468,7 +462,7 @@ const eventMacros = EventMacrosFactory();
  *
  * @type {(instruction: string | Array<string | (OptionsInstruct & {content: string})>, options?: OptionsInstruct) => EventMacros}
  */
-export const instruct = eventMacros.instruct.bind(eventMacros);
+export const instruct = (instruction, options) => eventMacros().instruct(instruction, options);
 
 /**
  * If conversation is not stagnant, return instructions to guide next auto reply response, otherwise it will forward the conversation
@@ -481,7 +475,7 @@ export const instruct = eventMacros.instruct.bind(eventMacros);
  *
  * @type {(message: string, options?: OptionsInstruct) => EventMacros}
  */
-export const instructSafe = eventMacros.instructSafe.bind(eventMacros);
+export const instructSafe = (instruction, options) => eventMacros().instructSafe(instruction, options);
 
 /**
  * Forwards conversation back to you or owner of workflow.
@@ -498,12 +492,9 @@ export const instructSafe = eventMacros.instructSafe.bind(eventMacros);
  * @example - broken step in workflow
  * forward("Cannot determine what the user wants");
  *
- * @example - forward if user sends a message
- * reply("Let me know if you're looking for a gutter cleaning").forward("User responded to gutter cleaning request", {mode: 'after-reply'});
- *
  * @type {(message: string, options?: OptionsForward) => EventMacros}
  */
-export const forward = eventMacros.forward.bind(eventMacros);
+export const forward = (message, options) => eventMacros().forward(message, options);
 
 /**
  * Manual message to send to the customer from the workflow.
@@ -522,4 +513,4 @@ export const forward = eventMacros.forward.bind(eventMacros);
  *
  * @type {(message: string, options?: OptionsReply) => EventMacros}
  */
-export const reply = eventMacros.reply.bind(eventMacros);
+export const reply = (message, options) => eventMacros().reply(message, options);
